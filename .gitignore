@@ -480,3 +480,21 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local configuration and secrets
+appsettings.Development.json
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# Database files and backups
+*.mdf
+*.ldf
+*.bak
+
+# Build and publish files
+bin/
+obj/
+.vs/
+publish/

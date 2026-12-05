@@ -1,110 +1,1148 @@
-﻿@model List<SalesPerformanceManagement.ViewModels.SalesTargetListViewModel>
+﻿
+@model List<SalesPerformanceManagement.ViewModels.SalesTargetListViewModel>
 
 @{
     ViewData["Title"] = "Sales Targets";
+
+    DateTime today = DateTime.Today;
+    int activeCount = 0;
+    int upcomingCount = 0;
+    int completedCount = 0;
+    decimal activeTargetValue = 0;
+
+    List<string> timeframes = new List<string>();
+
+    foreach (var target in Model)
+    {
+        if (today < target.StartDate.Date)
+        {
+            upcomingCount++;
+        }
+        else if (today > target.EndDate.Date)
+        {
+            completedCount++;
+        }
+        else
+        {
+            activeCount++;
+            activeTargetValue += target.TargetValue;
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.Timeframe) && !timeframes.Contains(target.Timeframe))
+        {
+            timeframes.Add(target.Timeframe);
+        }
+    }
+
+    timeframes.Sort();
 }
 
-<div class="container mt-4">
+<div class="targets-page">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    @* Page heading *@
+    <div class="targets-page-header">
         <div>
-            <h2>Sales Targets</h2>
-            <p class="text-muted">
-                Create and manage sales targets for Sales Representatives.
-            </p>
+            <div class="targets-eyebrow">
+                <span class="targets-eyebrow-dot"></span>
+                SALES OPERATIONS
+            </div>
+
+            <h1>Sales Targets</h1>
+            <p>Plan, assign and manage performance expectations across your sales team.</p>
         </div>
 
-        <a asp-controller="SalesTarget"
-           asp-action="Create"
-           class="btn btn-primary">
-            Create Sales Target
+        <a asp-controller="SalesTarget" asp-action="Create" class="btn btn-primary targets-create-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            Create Target
         </a>
     </div>
 
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">
-            @TempData["SuccessMessage"]
+        <div class="alert alert-success targets-alert" role="status">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="m8 12 3 3 5-6"></path>
+            </svg>
+            <span>@TempData["SuccessMessage"]</span>
         </div>
     }
 
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-info">
-            No sales targets have been created yet.
+    @* Operational summary *@
+    <div class="targets-stats-grid">
+
+        <div class="targets-stat-card">
+            <div class="targets-stat-header">
+                <span>All Targets</span>
+                <span class="targets-stat-icon targets-icon-blue">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="12" r="1"></circle>
+                    </svg>
+                </span>
+            </div>
+            <strong>@Model.Count</strong>
+            <small>Total target assignments</small>
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
 
-                <thead>
-                    <tr>
-                        <th>Sales Representative</th>
-                        <th>Target Value</th>
-                        <th>Timeframe</th>
-                        <th>Start Date</th>
-                        <th>End Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+        <div class="targets-stat-card">
+            <div class="targets-stat-header">
+                <span>Active Targets</span>
+                <span class="targets-stat-icon targets-icon-green">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="m8 12 2.5 2.5L16 9"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@activeCount</strong>
+            <small>Currently within their target period</small>
+        </div>
 
-                <tbody>
+        <div class="targets-stat-card">
+            <div class="targets-stat-header">
+                <span>Upcoming Targets</span>
+                <span class="targets-stat-icon targets-icon-amber">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                        <path d="M7 3v4M17 3v4M3 10h18"></path>
+                        <path d="m10 15 2 2 3-3"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@upcomingCount</strong>
+            <small>Scheduled for a future period</small>
+        </div>
 
-                    @foreach (var target in Model)
+        <div class="targets-stat-card">
+            <div class="targets-stat-header">
+                <span>Active Target Volume</span>
+                <span class="targets-stat-icon targets-icon-violet">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3v18h18"></path>
+                        <path d="m7 15 4-4 3 2 5-6"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@activeTargetValue.ToString("N2")</strong>
+            <small>Combined value of active targets</small>
+        </div>
+    </div>
+
+    @* Filtering panel *@
+    <section class="targets-filter-card" aria-labelledby="targets-filter-heading">
+
+        <div class="targets-filter-heading">
+            <div>
+                <h2 id="targets-filter-heading">Find assignments</h2>
+                <p>Search and filter your existing sales targets.</p>
+            </div>
+
+            <span class="targets-filter-caption">TARGET FILTERS</span>
+        </div>
+
+        <div class="targets-filter-grid">
+
+            <div class="targets-filter-field">
+                <label for="targetSearch">Sales Representative</label>
+
+                <div class="targets-search-wrapper">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="m20 20-4-4"></path>
+                    </svg>
+
+                    <input id="targetSearch" type="search" class="form-control targets-search-input" placeholder="Search employee name..." autocomplete="off" />
+                </div>
+            </div>
+
+            <div class="targets-filter-field">
+                <label for="targetTimeframe">Timeframe</label>
+
+                <select id="targetTimeframe" class="form-select">
+                    <option value="">All Timeframes</option>
+
+                    @foreach (string timeframe in timeframes)
                     {
+                        <option value="@timeframe">@timeframe</option>
+                    }
+                </select>
+            </div>
+
+            <div class="targets-filter-field">
+                <label for="targetStatus">Target Status</label>
+
+                <select id="targetStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="upcoming">Upcoming</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+
+            <div class="targets-filter-actions">
+                <button type="button" id="clearTargetFilters" class="btn btn-outline-secondary">
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+    </section>
+
+    @* Main target table *@
+    <section class="targets-table-card" aria-labelledby="targets-table-heading">
+
+        <div class="targets-table-header">
+            <div class="targets-table-title">
+                <span class="targets-table-icon">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <path d="M3 10h18M8 4v16"></path>
+                    </svg>
+                </span>
+
+                <div>
+                    <h2 id="targets-table-heading">Target Assignments</h2>
+                    <p>Manage assigned values, scheduling and target periods.</p>
+                </div>
+            </div>
+
+            <div class="targets-table-meta">
+                <span class="targets-meta-pill">@completedCount completed</span>
+                <span class="targets-meta-pill">@Model.Count total</span>
+            </div>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="targets-empty-state">
+                <div class="targets-empty-icon">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="12" r="1"></circle>
+                    </svg>
+                </div>
+
+                <h3>No sales targets yet</h3>
+                <p>Create your first sales target to begin assigning performance expectations to your team.</p>
+
+                <a asp-controller="SalesTarget" asp-action="Create" class="btn btn-primary">
+                    Create First Target
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table targets-table align-middle mb-0">
+                    <caption class="visually-hidden">Sales targets assigned to Sales Representatives</caption>
+
+                    <thead>
                         <tr>
-                            <td>
-                                @target.SalesRepresentativeName
-                            </td>
+                            <th scope="col">Sales Representative</th>
+                            <th scope="col">Target Value</th>
+                            <th scope="col">Timeframe</th>
+                            <th scope="col">Start Date</th>
+                            <th scope="col">End Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
 
-                            <td>
-                                @target.TargetValue.ToString("N2")
-                            </td>
+                    <tbody>
+                        @foreach (var target in Model)
+                        {
+                            string employeeName = string.IsNullOrWhiteSpace(target.SalesRepresentativeName) ? "Unassigned" : target.SalesRepresentativeName;
+                            string employeeInitial = employeeName.Substring(0, 1).ToUpperInvariant();
+                            string timeframe = target.Timeframe ?? "Unspecified";
 
-                            <td>
-                                @target.Timeframe
-                            </td>
+                            string statusKey = today < target.StartDate.Date ? "upcoming" : today > target.EndDate.Date ? "completed" : "active";
+                            string statusLabel = statusKey == "active" ? "Active" : statusKey == "upcoming" ? "Upcoming" : "Completed";
 
-                            <td>
-                                @target.StartDate.ToString("yyyy-MM-dd")
-                            </td>
+                            int daysRemaining = (target.EndDate.Date - today).Days;
+                            string periodDescription = statusKey == "active" ? (daysRemaining == 0 ? "Ends today" : daysRemaining == 1 ? "1 day remaining" : $"{daysRemaining} days remaining") : statusKey == "upcoming" ? "Not started" : "Period ended";
 
-                            <td>
-                                @target.EndDate.ToString("yyyy-MM-dd")
-                            </td>
+                            <tr class="targets-data-row" data-employee="@employeeName" data-timeframe="@timeframe" data-status="@statusKey">
 
-                            <td>
-                                <a asp-controller="SalesTarget"
-                                   asp-action="Edit"
-                                   asp-route-id="@target.TargetId"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Edit
-                                </a>
+                                <td>
+                                    <div class="targets-employee">
+                                        <span class="targets-avatar" aria-hidden="true">@employeeInitial</span>
 
-                                <form asp-controller="SalesTarget"
-                                      asp-action="Delete"
-                                      asp-route-id="@target.TargetId"
-                                      method="post"
-                                      class="d-inline">
+                                        <div class="targets-employee-info">
+                                            <span class="targets-employee-name">@employeeName</span>
+                                            <span class="targets-employee-caption">Sales Representative</span>
+                                        </div>
+                                    </div>
+                                </td>
 
-                                    @Html.AntiForgeryToken()
+                                <td>
+                                    <div class="targets-value">
+                                        <strong>@target.TargetValue.ToString("N2")</strong>
+                                        <small>Target quantity</small>
+                                    </div>
+                                </td>
 
-                                    <button type="submit"
-                                            class="btn btn-sm btn-outline-danger"
-                                            onclick="return confirm('Are you sure you want to delete this sales target?');">
-                                        Delete
+                                <td>
+                                    <span class="targets-timeframe">@timeframe</span>
+                                </td>
+
+                                <td>
+                                    <span class="targets-date">@target.StartDate.ToString("MMM dd, yyyy")</span>
+                                </td>
+
+                                <td>
+                                    <span class="targets-date">@target.EndDate.ToString("MMM dd, yyyy")</span>
+                                </td>
+
+                                <td>
+                                    <div class="targets-status-cell">
+                                        <span class="targets-status targets-status-@statusKey">
+                                            <span class="targets-status-dot"></span>
+                                            @statusLabel
+                                        </span>
+                                        <small>@periodDescription</small>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="targets-row-actions">
+                                        <a asp-controller="SalesTarget" asp-action="Edit" asp-route-id="@target.TargetId" class="targets-edit-btn" aria-label="Edit target for @employeeName">
+                                            Edit
+                                        </a>
+
+                                        <button type="button" class="targets-delete-btn" data-bs-toggle="modal" data-bs-target="#deleteTargetModal-@target.TargetId" aria-label="Delete target for @employeeName">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        <tr id="targetsNoResults" hidden>
+                            <td colspan="7">
+                                <div class="targets-filter-empty">
+                                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="m20 20-4-4M8 11h6"></path>
+                                    </svg>
+
+                                    <h3>No matching targets</h3>
+                                    <p>Try adjusting the employee name, timeframe or status filter.</p>
+
+                                    <button type="button" class="btn btn-outline-primary" id="resetTargetFiltersEmpty">
+                                        Reset Filters
                                     </button>
-
-                                </form>
+                                </div>
                             </td>
                         </tr>
-                    }
+                    </tbody>
+                </table>
+            </div>
 
-                </tbody>
-            </table>
+            <div class="targets-table-footer">
+                <span>Showing <strong id="targetsVisibleCount">@Model.Count</strong> of <strong>@Model.Count</strong> assignments</span>
+                <span>Target status reflects today's date</span>
+            </div>
+        }
+    </section>
+
+    @* Confirmation dialogs preserve the existing Delete POST action. *@
+    @foreach (var target in Model)
+    {
+        string employeeName = string.IsNullOrWhiteSpace(target.SalesRepresentativeName) ? "Unassigned" : target.SalesRepresentativeName;
+
+        <div class="modal fade" id="deleteTargetModal-@target.TargetId" tabindex="-1" aria-labelledby="deleteTargetTitle-@target.TargetId" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content targets-confirm-modal">
+
+                    <div class="modal-body">
+
+                        <div class="targets-modal-icon">
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3 2 21h20L12 3z"></path>
+                                <path d="M12 9v5M12 18h.01"></path>
+                            </svg>
+                        </div>
+
+                        <h2 id="deleteTargetTitle-@target.TargetId">Delete sales target?</h2>
+
+                        <p>This will delete the target assignment for <strong>@employeeName</strong>. This action cannot be undone from this page.</p>
+
+                        <div class="targets-modal-summary">
+                            <div>
+                                <span>Sales Representative</span>
+                                <strong>@employeeName</strong>
+                            </div>
+
+                            <div>
+                                <span>Target Value</span>
+                                <strong>@target.TargetValue.ToString("N2")</strong>
+                            </div>
+
+                            <div>
+                                <span>Target Period</span>
+                                <strong>@target.StartDate.ToString("MMM dd") – @target.EndDate.ToString("MMM dd, yyyy")</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+
+                        <form asp-controller="SalesTarget" asp-action="Delete" asp-route-id="@target.TargetId" method="post">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit" class="btn btn-danger">Delete Target</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     }
-
 </div>
+
+<style>
+    .targets-page {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding-bottom: 30px;
+    }
+
+    .targets-page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .targets-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: #63789b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .targets-eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4563d2;
+    }
+
+    .targets-page-header h1 {
+        margin: 0 0 8px;
+        color: #19263b;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -1.1px;
+    }
+
+    .targets-page-header p {
+        margin: 0;
+        color: #718098;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .targets-create-btn {
+        min-height: 44px;
+        padding: 11px 18px;
+        white-space: nowrap;
+    }
+
+    .targets-alert {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .targets-alert svg {
+        flex-shrink: 0;
+    }
+
+    .targets-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 17px;
+        margin-bottom: 26px;
+    }
+
+    .targets-stat-card {
+        min-width: 0;
+        padding: 23px 24px;
+        border: 1px solid #e4e9f1;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 3px 14px rgba(22, 35, 59, 0.035);
+    }
+
+    .targets-stat-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 13px;
+    }
+
+    .targets-stat-header > span:first-child {
+        padding-top: 2px;
+        color: #65748c;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .targets-stat-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 12px;
+    }
+
+    .targets-icon-blue {
+        background: #ecf0fe;
+        color: #4762ca;
+    }
+
+    .targets-icon-green {
+        background: #e6f5ee;
+        color: #17816b;
+    }
+
+    .targets-icon-amber {
+        background: #fff3dc;
+        color: #986a1c;
+    }
+
+    .targets-icon-violet {
+        background: #f1edfb;
+        color: #7451b4;
+    }
+
+    .targets-stat-card > strong {
+        display: block;
+        margin-bottom: 6px;
+        color: #18263c;
+        font-size: 29px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.9px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .targets-stat-card > small {
+        display: block;
+        color: #8692a5;
+        font-size: 11px;
+    }
+
+    .targets-filter-card,
+    .targets-table-card {
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e4e9f1;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(22, 35, 59, 0.035);
+    }
+
+    .targets-filter-card {
+        padding: 25px 27px 28px;
+        margin-bottom: 25px;
+    }
+
+    .targets-filter-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .targets-filter-heading h2 {
+        margin: 0 0 5px;
+        font-size: 17px;
+        font-weight: 750;
+    }
+
+    .targets-filter-heading p {
+        margin: 0;
+        color: #8190a4;
+        font-size: 12px;
+    }
+
+    .targets-filter-caption {
+        color: #99a5b6;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        white-space: nowrap;
+    }
+
+    .targets-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 1.4fr) minmax(150px, 0.9fr) minmax(150px, 0.9fr) auto;
+        align-items: end;
+        gap: 16px;
+    }
+
+    .targets-filter-field {
+        min-width: 0;
+    }
+
+    .targets-filter-field label {
+        display: block;
+        margin-bottom: 9px;
+        color: #34435b;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .targets-filter-field .form-control,
+    .targets-filter-field .form-select {
+        width: 100%;
+        min-height: 44px;
+        border-color: #dce3ee;
+        font-size: 12px;
+    }
+
+    .targets-search-wrapper {
+        position: relative;
+    }
+
+    .targets-search-wrapper svg {
+        position: absolute;
+        top: 50%;
+        left: 14px;
+        transform: translateY(-50%);
+        color: #8795a8;
+        pointer-events: none;
+    }
+
+    .targets-search-input {
+        padding-left: 43px !important;
+    }
+
+    .targets-filter-actions .btn {
+        min-height: 44px;
+        white-space: nowrap;
+        font-size: 12px;
+    }
+
+    .targets-table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 22px 25px;
+        border-bottom: 1px solid #e4e9f1;
+    }
+
+    .targets-table-title {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .targets-table-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #eff2fb;
+        color: #4561c6;
+    }
+
+    .targets-table-title h2 {
+        margin: 0 0 5px;
+        color: #19263b;
+        font-size: 16px;
+        font-weight: 750;
+    }
+
+    .targets-table-title p {
+        margin: 0;
+        color: #8894a7;
+        font-size: 11px;
+    }
+
+    .targets-table-meta {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .targets-meta-pill {
+        padding: 7px 11px;
+        border: 1px solid #e4e9f1;
+        border-radius: 8px;
+        background: #f8fafd;
+        color: #64738a;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .targets-table {
+        min-width: 1050px;
+    }
+
+    .targets-table thead th {
+        padding: 16px 19px;
+        background: #f8fafd;
+        border-bottom: 1px solid #e4e9f1;
+        color: #758299;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        white-space: nowrap;
+    }
+
+    .targets-table tbody td {
+        padding: 19px;
+        border-bottom: 1px solid #edf0f5;
+        background: #ffffff;
+        color: #43526a;
+        font-size: 12px;
+        vertical-align: middle;
+    }
+
+    .targets-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .targets-table tbody tr:hover td {
+        background: #f8fafd;
+    }
+
+    .targets-employee {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 175px;
+    }
+
+    .targets-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 41px;
+        height: 41px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #e9eefb;
+        color: #4059a8;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .targets-employee-info,
+    .targets-value,
+    .targets-status-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .targets-employee-name {
+        color: #1e2c42;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .targets-employee-caption,
+    .targets-value small,
+    .targets-status-cell small {
+        color: #8996a8;
+        font-size: 10px;
+    }
+
+    .targets-value strong {
+        color: #1c2b42;
+        font-size: 14px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .targets-timeframe {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 10px;
+        border-radius: 7px;
+        background: #eff2fb;
+        color: #5063a2;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .targets-date {
+        color: #526078;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .targets-status {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 7px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .targets-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .targets-status-active {
+        background: #e7f5ed;
+        color: #16775c;
+    }
+
+    .targets-status-upcoming {
+        background: #fff3db;
+        color: #936014;
+    }
+
+    .targets-status-completed {
+        background: #edf0f4;
+        color: #66758c;
+    }
+
+    .targets-row-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .targets-edit-btn,
+    .targets-delete-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        padding: 7px 12px;
+        border: 1px solid #d8e0ed;
+        border-radius: 7px;
+        background: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .targets-edit-btn {
+        color: #405bc2;
+    }
+
+    .targets-edit-btn:hover {
+        background: #edf1fd;
+        border-color: #bfcaf2;
+        color: #3048a9;
+    }
+
+    .targets-delete-btn {
+        color: #af3e4a;
+        border-color: #e9ced3;
+    }
+
+    .targets-delete-btn:hover {
+        background: #fbeef0;
+        border-color: #e3b3bc;
+        color: #94303c;
+    }
+
+    .targets-table-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 18px 25px;
+        border-top: 1px solid #e4e9f1;
+        color: #8793a5;
+        font-size: 11px;
+    }
+
+    .targets-table-footer strong {
+        color: #34465f;
+        font-weight: 750;
+    }
+
+    .targets-empty-state,
+    .targets-filter-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 62px 20px;
+        text-align: center;
+    }
+
+    .targets-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin-bottom: 19px;
+        border-radius: 18px;
+        background: #eef1fd;
+        color: #4d65c8;
+    }
+
+    .targets-empty-state h3,
+    .targets-filter-empty h3 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        font-weight: 750;
+    }
+
+    .targets-empty-state p,
+    .targets-filter-empty p {
+        max-width: 440px;
+        margin: 0 0 22px;
+        color: #8190a4;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .targets-filter-empty svg {
+        margin-bottom: 16px;
+        color: #8291a9;
+    }
+
+    .targets-confirm-modal {
+        border: 0;
+        border-radius: 17px;
+    }
+
+    .targets-confirm-modal .modal-body {
+        padding: 30px 30px 22px;
+    }
+
+    .targets-modal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 55px;
+        height: 55px;
+        margin-bottom: 20px;
+        border-radius: 14px;
+        background: #fbecef;
+        color: #b63e4b;
+    }
+
+    .targets-confirm-modal h2 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        font-weight: 750;
+    }
+
+    .targets-confirm-modal p {
+        margin: 0 0 22px;
+        color: #6b7890;
+        font-size: 13px;
+        line-height: 1.8;
+    }
+
+    .targets-modal-summary {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px;
+        border: 1px solid #e4e9f1;
+        border-radius: 11px;
+        background: #f8fafd;
+    }
+
+    .targets-modal-summary > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        font-size: 12px;
+    }
+
+    .targets-modal-summary span {
+        color: #8190a4;
+    }
+
+    .targets-modal-summary strong {
+        color: #263650;
+        text-align: right;
+        font-weight: 700;
+    }
+
+    .targets-confirm-modal .modal-footer {
+        padding: 18px 30px;
+        gap: 10px;
+    }
+
+    @@media (max-width: 1250px) {
+        .targets-stats-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .targets-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .targets-filter-actions {
+            align-self: end;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .targets-page-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .targets-page-header h1 {
+            font-size: 26px;
+        }
+
+        .targets-create-btn {
+            width: 100%;
+        }
+
+        .targets-stats-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .targets-filter-card {
+            padding: 22px 18px;
+        }
+
+        .targets-filter-heading {
+            flex-direction: column;
+        }
+
+        .targets-filter-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .targets-filter-actions .btn {
+            width: 100%;
+        }
+
+        .targets-table-header {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 20px 18px;
+        }
+
+        .targets-table-title p {
+            display: none;
+        }
+
+        .targets-table-footer {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 18px;
+        }
+
+        .targets-confirm-modal .modal-body {
+            padding: 25px;
+        }
+
+        .targets-confirm-modal .modal-footer {
+            padding: 17px 25px;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById("targetSearch");
+            const timeframeSelect = document.getElementById("targetTimeframe");
+            const statusSelect = document.getElementById("targetStatus");
+            const clearButton = document.getElementById("clearTargetFilters");
+            const emptyResetButton = document.getElementById("resetTargetFiltersEmpty");
+            const noResultsRow = document.getElementById("targetsNoResults");
+            const visibleCount = document.getElementById("targetsVisibleCount");
+            const targetRows = document.querySelectorAll(".targets-data-row");
+
+            if (!searchInput || !timeframeSelect || !statusSelect || !clearButton) {
+                return;
+            }
+
+            // Filter the target records already displayed on the page.
+            function applyTargetFilters() {
+                const searchValue = searchInput.value.trim().toLowerCase();
+                const timeframeValue = timeframeSelect.value.trim().toLowerCase();
+                const statusValue = statusSelect.value.trim().toLowerCase();
+
+                let matchingCount = 0;
+
+                for (let index = 0; index < targetRows.length; index++) {
+                    const row = targetRows[index];
+                    const employeeName = (row.getAttribute("data-employee") || "").toLowerCase();
+                    const timeframe = (row.getAttribute("data-timeframe") || "").toLowerCase();
+                    const status = (row.getAttribute("data-status") || "").toLowerCase();
+
+                    const matchesEmployee = searchValue === "" || employeeName.includes(searchValue);
+                    const matchesTimeframe = timeframeValue === "" || timeframe === timeframeValue;
+                    const matchesStatus = statusValue === "" || status === statusValue;
+
+                    const isVisible = matchesEmployee && matchesTimeframe && matchesStatus;
+
+                    row.hidden = !isVisible;
+
+                    if (isVisible) {
+                        matchingCount++;
+                    }
+                }
+
+                if (visibleCount) {
+                    visibleCount.textContent = matchingCount.toString();
+                }
+
+                if (noResultsRow) {
+                    noResultsRow.hidden = matchingCount !== 0;
+                }
+            }
+
+            // Restore the full target list.
+            function resetTargetFilters() {
+                searchInput.value = "";
+                timeframeSelect.value = "";
+                statusSelect.value = "";
+                applyTargetFilters();
+                searchInput.focus();
+            }
+
+            searchInput.addEventListener("input", applyTargetFilters);
+            timeframeSelect.addEventListener("change", applyTargetFilters);
+            statusSelect.addEventListener("change", applyTargetFilters);
+            clearButton.addEventListener("click", resetTargetFilters);
+
+            if (emptyResetButton) {
+                emptyResetButton.addEventListener("click", resetTargetFilters);
+            }
+        })();
+    </script>
+}

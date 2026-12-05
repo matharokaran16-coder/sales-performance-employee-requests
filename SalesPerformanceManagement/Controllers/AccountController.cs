@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using SalesPerformanceManagement.Data;
 using SalesPerformanceManagement.Models;
+using SalesPerformanceManagement.Security;
 using SalesPerformanceManagement.ViewModels;
 using System.Security.Claims;
 
@@ -12,145 +13,97 @@ namespace SalesPerformanceManagement.Controllers
 {
     public class AccountController : Controller
     {
-        // Database context used to access Users, Roles, and other database tables.
         private readonly ApplicationDbContext _context;
 
-        // ApplicationDbContext is injected into the controller through dependency injection.
         public AccountController(ApplicationDbContext context)
         {
             _context = context;
         }
 
-        // Allows users who are not logged in to access the Login page.
         [AllowAnonymous]
         [HttpGet]
         public IActionResult Login()
         {
-            // Displays Views/Account/Login.cshtml.
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return RedirectToAction("Index", "Home");
+            }
+
             return View();
         }
 
-        // Allows unauthenticated users to submit their login credentials.
         [AllowAnonymous]
         [HttpPost]
-
-        // Protects the form against Cross-Site Request Forgery attacks.
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
-            // Checks validation rules from LoginViewModel before processing the login.
             if (!ModelState.IsValid)
             {
-                // Returns the same form with validation errors.
                 return View(model);
             }
 
-            // Searches the Users table for the entered username and joins the matching Role.
-            User? user =
-                (from existingUser in _context.Users
-                 join role in _context.Roles
-                     on existingUser.RoleId equals role.RoleId
-                 where existingUser.Name == model.Username
-                 select new User
-                 {
-                     // Copies the required User information from the database result.
-                     UserId = existingUser.UserId,
-                     Name = existingUser.Name,
-                     Email = existingUser.Email,
-                     PasswordHash = existingUser.PasswordHash,
-                     RoleId = existingUser.RoleId,
-                     DepartmentId = existingUser.DepartmentId,
-                     IsActive = existingUser.IsActive,
+            // Retrieve the employee and the role required for authorization.
+            User? user = (from existingUser in _context.Users
+                          join role in _context.Roles on existingUser.RoleId equals role.RoleId
+                          where existingUser.Name == model.Username
+                          select new User
+                          {
+                              UserId = existingUser.UserId,
+                              Name = existingUser.Name,
+                              Email = existingUser.Email,
+                              PasswordHash = existingUser.PasswordHash,
+                              RoleId = existingUser.RoleId,
+                              DepartmentId = existingUser.DepartmentId,
+                              IsActive = existingUser.IsActive,
+                              Role = role
+                          }).FirstOrDefault();
 
-                     // Stores the related Role object so its RoleName can be used later.
-                     Role = role
-                 })
-                .FirstOrDefault();
-
-            // Rejects the login if the username does not exist or the account is inactive.
-            if (user == null || !user.IsActive)
+            if (user == null || !user.IsActive || user.Role == null || string.IsNullOrWhiteSpace(user.PasswordHash))
             {
-                // Uses a general error message instead of revealing whether the account exists.
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Invalid username or password.");
-
+                ModelState.AddModelError(string.Empty, "Invalid username or password.");
                 return View(model);
             }
 
-            // Creates ASP.NET Core's password hashing and verification utility.
-            PasswordHasher<User> passwordHasher =
-                new PasswordHasher<User>();
+            PasswordHasher<User> passwordHasher = new PasswordHasher<User>();
 
-            // Verifies the password entered by the user against the stored PasswordHash.
             PasswordVerificationResult passwordResult =
-                passwordHasher.VerifyHashedPassword(
-                    user,
-                    user.PasswordHash,
-                    model.Password);
+                passwordHasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
 
-            // Stops the login if the entered password does not match the stored hash.
             if (passwordResult == PasswordVerificationResult.Failed)
             {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "Invalid username or password.");
-
+                ModelState.AddModelError(string.Empty, "Invalid username or password.");
                 return View(model);
             }
 
-            // Creates a collection of claims describing the authenticated user.
-            List<Claim> claims = new List<Claim>();
+            // Store the fingerprint used to revoke sessions after password changes.
+            string passwordStamp = PasswordSessionStamp.Create(user.PasswordHash);
 
-            // Stores the database UserId as the authenticated user's unique identifier.
-            claims.Add(
-                new Claim(
-                    ClaimTypes.NameIdentifier,
-                    user.UserId.ToString()));
-
-            // Stores the employee's name in the authenticated identity.
-            claims.Add(
-                new Claim(
-                    ClaimTypes.Name,
-                    user.Name));
-
-            // Adds the user's role if a related Role record was successfully retrieved.
-            if (user.Role != null)
+            List<Claim> claims = new List<Claim>
             {
-                // This Role claim is used by role-based authorization.
-                claims.Add(
-                    new Claim(
-                        ClaimTypes.Role,
-                        user.Role.RoleName));
-            }
+                new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(ClaimTypes.Role, user.Role.RoleName),
+                new Claim(PasswordSessionStamp.ClaimType, passwordStamp)
+            };
 
-            // Creates an authenticated identity containing the user's claims.
-            ClaimsIdentity identity =
-                new ClaimsIdentity(
-                    claims,
-                    "CapstoneCookie");
+            ClaimsIdentity identity = new ClaimsIdentity(claims, "CapstoneCookie");
+            ClaimsPrincipal principal = new ClaimsPrincipal(identity);
 
-            // Creates the authenticated user principal from the ClaimsIdentity.
-            ClaimsPrincipal principal =
-                new ClaimsPrincipal(identity);
+            AuthenticationProperties properties = new AuthenticationProperties
+            {
+                IsPersistent = false,
+                AllowRefresh = true
+            };
 
-            // Signs the user into the CapstoneCookie authentication scheme.
-            // ASP.NET creates the authentication cookie that is used on future requests.
-            await HttpContext.SignInAsync(
-                "CapstoneCookie",
-                principal);
+            await HttpContext.SignInAsync("CapstoneCookie", principal, properties);
 
-            // Sends the successfully authenticated user to the Home page.
-            return RedirectToAction(
-                "Index",
-                "Home");
+            return RedirectToAction("Index", "Home");
         }
 
-        // Allows ASP.NET to display this page when a logged-in user lacks the required role.
         [AllowAnonymous]
+        [HttpGet]
         public IActionResult AccessDenied()
         {
-            // Displays Views/Account/AccessDenied.cshtml.
             return View();
         }
     }

@@ -1,100 +1,105 @@
-﻿@model SalesPerformanceManagement.ViewModels.CreateSalesEntryViewModel
+﻿
+@model SalesPerformanceManagement.ViewModels.CreateSalesEntryViewModel
 
 @{
-    ViewData["Title"] = "Add Sales Entry";
+    ViewData["Title"] = "Record Sale";
 }
 
-<div class="container mt-4">
-
-    <div class="mb-4">
-        <h2>Add Sales Entry</h2>
-
-        <p class="text-muted">
-            Record a new sale.
-        </p>
+<div class="workspace-page">
+    <div class="workspace-breadcrumb">
+        <a asp-controller="SalesEntry" asp-action="Index">Sales Entries</a>
+        <span>/</span>
+        <span>Record Sale</span>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-
-            <form asp-controller="SalesEntry"
-                  asp-action="Create"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3">
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="ProductType"
-                           class="form-label">
-                    </label>
-
-                    <input asp-for="ProductType"
-                           class="form-control" />
-
-                    <span asp-validation-for="ProductType"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="Quantity"
-                           class="form-label">
-                    </label>
-
-                    <input asp-for="Quantity"
-                           class="form-control" />
-
-                    <span asp-validation-for="Quantity"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="SaleDate"
-                           class="form-label">
-                    </label>
-
-                    <input asp-for="SaleDate"
-                           class="form-control" />
-
-                    <span asp-validation-for="SaleDate"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mt-3">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Save Entry
-                    </button>
-
-                    <a asp-controller="SalesEntry"
-                       asp-action="Index"
-                       class="btn btn-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+    <div class="workspace-heading">
+        <div>
+            <span class="workspace-eyebrow">SALES ACTIVITY</span>
+            <h1>Record New Sale</h1>
+            <p>Add a sales transaction to your personal performance history.</p>
         </div>
+        <a asp-controller="SalesEntry" asp-action="Index" class="btn btn-outline-secondary">Back to Sales</a>
     </div>
 
+    <div class="workspace-form-layout">
+        <section class="workspace-form-card">
+            <div class="workspace-card-heading">
+                <span class="workspace-heading-icon">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                        <path d="M8 8h8M8 12h8M8 16h5"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Transaction Details</h2>
+                    <p>Provide the product, quantity and sale date.</p>
+                </div>
+            </div>
+
+            <form asp-controller="SalesEntry" asp-action="Create" method="post" class="workspace-form-body">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mt-4"></div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">01</span>
+                        <div>
+                            <h3>Sales Information</h3>
+                            <p>Enter the details of the sale you completed.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field mb-4">
+                        <label asp-for="ProductType" class="form-label">Product Type <span class="workspace-required">*</span></label>
+                        <input asp-for="ProductType" class="form-control" placeholder="Enter product type" />
+                        <span asp-validation-for="ProductType" class="text-danger"></span>
+                    </div>
+
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="Quantity" class="form-label">Quantity <span class="workspace-required">*</span></label>
+                            <input asp-for="Quantity" type="number" min="1" step="1" class="form-control" placeholder="Units sold" />
+                            <span asp-validation-for="Quantity" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="SaleDate" class="form-label">Sale Date <span class="workspace-required">*</span></label>
+                            <input asp-for="SaleDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="SaleDate" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="workspace-info-note">This sale will be associated with your signed-in employee account and included in the applicable performance reports.</div>
+                </div>
+
+                <div class="workspace-form-footer">
+                    <a asp-controller="SalesEntry" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Sales Entry</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="workspace-help-card">
+            <div class="workspace-help-symbol">SP</div>
+            <h3>Recording Sales</h3>
+            <p>Accurate sales entries help measure individual performance against assigned targets.</p>
+            <div class="workspace-help-item">
+                <strong>Product Type</strong>
+                <span>Identify the product or service sold.</span>
+            </div>
+            <div class="workspace-help-item">
+                <strong>Quantity</strong>
+                <span>Enter the number of units sold.</span>
+            </div>
+            <div class="workspace-help-item">
+                <strong>Sale Date</strong>
+                <span>Use the date on which the sale occurred.</span>
+            </div>
+            <div class="workspace-help-footer">EMPLOYEE SALES WORKSPACE</div>
+        </aside>
+    </div>
 </div>
 
-@section Scripts
-{
+@section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

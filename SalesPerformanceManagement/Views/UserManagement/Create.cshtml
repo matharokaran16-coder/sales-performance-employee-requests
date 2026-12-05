@@ -1,103 +1,143 @@
-﻿@model SalesPerformanceManagement.ViewModels.CreateUserViewModel
+﻿
+@model SalesPerformanceManagement.ViewModels.CreateUserViewModel
 
 @{
-    ViewData["Title"] = "Create User";
+    ViewData["Title"] = "Create Employee";
 }
 
-<div class="employee-form-page">
-
-    <div class="employee-form-card">
-
-        <div class="employee-form-header">
-            <h2>Create Employee</h2>
-            <p>Add a new employee account to the system</p>
-        </div>
-
-        <form asp-action="Create" method="post">
-
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger mb-3">
-            </div>
-
-            <div class="employee-form-group">
-                <label asp-for="Name">Employee Name</label>
-
-                <input asp-for="Name"
-                       class="employee-form-control"
-                       placeholder="Enter employee name" />
-
-                <span asp-validation-for="Name"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="employee-form-group">
-                <label asp-for="Email">Work Email</label>
-
-                <input asp-for="Email"
-                       class="employee-form-control"
-                       placeholder="Enter work email" />
-
-                <span asp-validation-for="Email"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="employee-form-group">
-                <label asp-for="Password">Password</label>
-
-                <input asp-for="Password"
-                       class="employee-form-control"
-                       placeholder="Enter password" />
-
-                <span asp-validation-for="Password"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="employee-form-group">
-                <label asp-for="RoleId">Role</label>
-
-                <select asp-for="RoleId"
-                        asp-items="ViewBag.Roles"
-                        class="employee-form-control">
-
-                    <option value="">Select employee role</option>
-
-                </select>
-
-                <span asp-validation-for="RoleId"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="employee-form-group">
-                <label asp-for="DepartmentId">Department</label>
-
-                <select asp-for="DepartmentId"
-                        asp-items="ViewBag.Departments"
-                        class="employee-form-control">
-
-                    <option value="">Select department</option>
-
-                </select>
-
-                <span asp-validation-for="DepartmentId"
-                      class="text-danger"></span>
-            </div>
-
-            <div class="employee-form-actions">
-
-                <a asp-action="Index"
-                   class="employee-cancel-button">
-                    Cancel
-                </a>
-
-                <button type="submit"
-                        class="employee-submit-button">
-                    Create Employee
-                </button>
-
-            </div>
-
-        </form>
-
+<div class="workspace-page">
+    <div class="workspace-breadcrumb">
+        <a asp-controller="UserManagement" asp-action="Index">Employee Directory</a>
+        <span>/</span>
+        <span>Create Employee</span>
     </div>
 
+    <div class="workspace-heading">
+        <div>
+            <span class="workspace-eyebrow">HR ADMINISTRATION</span>
+            <h1>Create Employee Account</h1>
+            <p>Register a new employee and configure their organizational access.</p>
+        </div>
+        <a asp-controller="UserManagement" asp-action="Index" class="btn btn-outline-secondary">Back to Directory</a>
+    </div>
+
+    <div class="workspace-form-layout">
+        <section class="workspace-form-card">
+            <div class="workspace-card-heading">
+                <span class="workspace-heading-icon">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v8M15 12h8"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2>Employee Registration</h2>
+                    <p>Enter account details, organizational role and credentials.</p>
+                </div>
+            </div>
+
+            <form asp-controller="UserManagement" asp-action="Create" method="post" class="workspace-form-body">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mt-4"></div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">01</span>
+                        <div>
+                            <h3>Personal Information</h3>
+                            <p>Basic details used to identify the employee.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="Name" class="form-label">Full Name <span class="workspace-required">*</span></label>
+                            <input asp-for="Name" class="form-control" autocomplete="name" placeholder="Employee full name" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="Email" class="form-label">Email Address <span class="workspace-required">*</span></label>
+                            <input asp-for="Email" type="email" class="form-control" autocomplete="email" placeholder="employee@company.com" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">02</span>
+                        <div>
+                            <h3>Organization & Access</h3>
+                            <p>Assign the employee's role and department.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="RoleId" class="form-label">Employee Role <span class="workspace-required">*</span></label>
+                            <select asp-for="RoleId" asp-items="ViewBag.Roles" class="form-select">
+                                <option value="">Select Role</option>
+                            </select>
+                            <span asp-validation-for="RoleId" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="DepartmentId" class="form-label">Department <span class="workspace-required">*</span></label>
+                            <select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select">
+                                <option value="">Select Department</option>
+                            </select>
+                            <span asp-validation-for="DepartmentId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">03</span>
+                        <div>
+                            <h3>Account Security</h3>
+                            <p>Set the employee's initial login password.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field">
+                        <label asp-for="Password" class="form-label">Initial Password <span class="workspace-required">*</span></label>
+                        <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" placeholder="Enter a secure password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                        <div class="form-text">Use at least 8 characters with letters and numbers, consistent with your account validation rules.</div>
+                    </div>
+                </div>
+
+                <div class="workspace-form-footer">
+                    <a asp-controller="UserManagement" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Create Employee</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="workspace-help-card">
+            <div class="workspace-help-symbol">SP</div>
+            <h3>Account Administration</h3>
+            <p>New employee accounts are created under the role and department selected by HR.</p>
+
+            <div class="workspace-help-item">
+                <strong>HR Manager</strong>
+                <span>Employee account administration and management.</span>
+            </div>
+            <div class="workspace-help-item">
+                <strong>Manager</strong>
+                <span>Sales target assignment, team reporting and employee approvals.</span>
+            </div>
+            <div class="workspace-help-item">
+                <strong>Sales Representative</strong>
+                <span>Personal sales entries, performance reporting and requests.</span>
+            </div>
+            <div class="workspace-help-footer">SECURE USER MANAGEMENT</div>
+        </aside>
+    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

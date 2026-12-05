@@ -1,56 +1,48 @@
-﻿@model SalesPerformanceManagement.ViewModels.LoginViewModel
+﻿
+@model SalesPerformanceManagement.ViewModels.LoginViewModel
 
 @{
-    ViewData["Title"] = "Login";
+    ViewData["Title"] = "Employee Sign In";
 }
 
 <div class="login-page">
     <div class="login-card">
+        <div class="d-flex justify-content-center mb-4">
+            <div class="sidebar-brand-icon" style="width: 54px; height: 54px; font-size: 17px;">SP</div>
+        </div>
 
-        <h1 class="login-title">
-            Sales Performance
-        </h1>
+        <div class="text-center mb-4">
+            <span style="display: inline-block; color: #9eb2e5; font-size: 10px; font-weight: 800; letter-spacing: 2px; margin-bottom: 12px;">EMPLOYEE WORKSPACE</span>
+            <h1 class="login-title">Welcome Back</h1>
+            <p class="login-subtitle">Sign in to access your sales and employee operations platform.</p>
+        </div>
 
-        <p class="login-subtitle">
-            Employee Management System
-        </p>
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
 
-        <form asp-action="Login" method="post">
+            <div asp-validation-summary="ModelOnly" class="login-error text-danger"></div>
 
-            <div asp-validation-summary="ModelOnly"
-                 class="text-danger login-error">
+            <div class="login-field">
+                <label asp-for="Username">Username</label>
+                <input asp-for="Username" class="login-input" autocomplete="username" placeholder="Enter your username" />
+                <span asp-validation-for="Username" class="text-danger"></span>
             </div>
 
             <div class="login-field">
-                <label asp-for="Username"></label>
-
-                <input asp-for="Username"
-                       class="login-input"
-                       placeholder="Enter username" />
-
-                <span asp-validation-for="Username"
-                      class="text-danger">
-                </span>
+                <label asp-for="Password">Password</label>
+                <input asp-for="Password" type="password" class="login-input" autocomplete="current-password" placeholder="Enter your password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
             </div>
 
-            <div class="login-field">
-                <label asp-for="Password"></label>
-
-                <input asp-for="Password"
-                       class="login-input"
-                       placeholder="Enter password" />
-
-                <span asp-validation-for="Password"
-                      class="text-danger">
-                </span>
-            </div>
-
-            <button type="submit"
-                    class="login-button">
-                Login
-            </button>
-
+            <button type="submit" class="login-button mt-4">Sign In</button>
         </form>
 
+        <div style="margin-top: 28px; padding-top: 22px; border-top: 1px solid #34435b; text-align: center;">
+            <p style="margin: 0; color: #9cabbe; font-size: 11px;">Authorized employee access only</p>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

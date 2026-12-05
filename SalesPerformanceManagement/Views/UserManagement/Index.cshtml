@@ -1,4 +1,6 @@
-﻿@model List<SalesPerformanceManagement.Models.User>
+﻿
+@using System.Globalization
+@model List<SalesPerformanceManagement.Models.User>
 
 @{
     ViewData["Title"] = "Employee Directory";
@@ -14,181 +16,1091 @@
     Dictionary<int, decimal> completionTotals = ViewBag.CompletionTotals ?? new Dictionary<int, decimal>();
 
     bool isHrManager = User.IsInRole("HR Manager");
+    int activeOnPage = 0;
+    HashSet<string> rolesOnPage = new HashSet<string>();
+
+    foreach (var employee in Model)
+    {
+        if (employee.IsActive)
+        {
+            activeOnPage++;
+        }
+
+        rolesOnPage.Add(employee.Role?.RoleName ?? "Unassigned");
+    }
+
+    int firstRecord = totalCount == 0 ? 0 : ((currentPage - 1) * 10) + 1;
+    int lastRecord = totalCount == 0 ? 0 : Math.Min(firstRecord + Model.Count - 1, totalCount);
+
+    int startPage = Math.Max(1, currentPage - 2);
+    int endPage = Math.Min(totalPages, startPage + 4);
+    startPage = Math.Max(1, endPage - 4);
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="mb-1">Employee Directory</h2>
-            <p class="text-muted mb-0">Search, filter, and review employee information and sales performance.</p>
+<div class="directory-page">
+
+    @* Page heading *@
+    <div class="directory-heading">
+        <div class="directory-heading-content">
+            <div class="directory-eyebrow">
+                <span class="directory-eyebrow-dot"></span>
+                PEOPLE & ORGANIZATION
+            </div>
+
+            <h1>Employee Directory</h1>
+            <p>Manage employee records, monitor performance and maintain organizational visibility.</p>
         </div>
 
         @if (isHrManager)
         {
-            <a asp-controller="UserManagement" asp-action="Create" class="btn btn-primary">
-                Create User
+            <a asp-controller="UserManagement" asp-action="Create" class="btn btn-primary directory-create-button">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                Add Employee
             </a>
         }
     </div>
 
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+        <div class="alert alert-success directory-alert" role="status">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="m8 12 3 3 5-6"></path>
+            </svg>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
     }
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <form asp-controller="UserManagement" asp-action="Index" method="get">
-                <div class="row g-3 align-items-end">
-                    <div class="col-lg-4">
-                        <label for="search" class="form-label">Search Employee</label>
-                        <input type="text" name="search" id="search" class="form-control" value="@searchText" placeholder="Enter employee name" />
-                    </div>
+    @* Summary metrics reflect the currently filtered data/page. *@
+    <div class="directory-summary-grid">
+        <div class="directory-summary-card">
+            <div class="directory-summary-top">
+                <span>Matching Employees</span>
+                <span class="directory-summary-icon summary-icon-blue">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@totalCount.ToString("N0")</strong>
+            <small>Results matching current filters</small>
+        </div>
 
-                    <div class="col-lg-3">
-                        <label for="roleId" class="form-label">Filter by Role</label>
-                        <select name="roleId" id="roleId" class="form-select" asp-items="ViewBag.RoleOptions">
-                            <option value="">All Roles</option>
-                        </select>
-                    </div>
+        <div class="directory-summary-card">
+            <div class="directory-summary-top">
+                <span>Active on This Page</span>
+                <span class="directory-summary-icon summary-icon-green">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="m8 12 2.5 2.5L16 9"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@activeOnPage</strong>
+            <small>Active accounts currently displayed</small>
+        </div>
 
-                    <div class="col-lg-3">
-                        <label for="sortBy" class="form-label">Sort By</label>
-                        <select name="sortBy" id="sortBy" class="form-select">
-                            <option value="name" selected="@(selectedSort == "name")">Name (A-Z)</option>
-                            <option value="sales" selected="@(selectedSort == "sales")">Total Sales (Highest First)</option>
-                            <option value="completion" selected="@(selectedSort == "completion")">Target Completion (Highest First)</option>
-                        </select>
-                    </div>
-
-                    <div class="col-lg-2">
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">Apply</button>
-                            <a asp-controller="UserManagement" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
-                        </div>
-                    </div>
-                </div>
-            </form>
+        <div class="directory-summary-card">
+            <div class="directory-summary-top">
+                <span>Roles on This Page</span>
+                <span class="directory-summary-icon summary-icon-violet">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <path d="M7 9h5M7 13h10M7 17h7"></path>
+                    </svg>
+                </span>
+            </div>
+            <strong>@rolesOnPage.Count</strong>
+            <small>Distinct roles in displayed records</small>
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Employees</h5>
-            <span class="text-muted">@totalCount result(s)</span>
+    @* Search, filtering and sorting *@
+    <section class="directory-filter-card" aria-label="Employee search and filters">
+        <div class="directory-filter-heading">
+            <div>
+                <h2>Find employees</h2>
+                <p>Refine the directory to find the information you need.</p>
+            </div>
+
+            <span class="directory-filter-label">DIRECTORY FILTERS</span>
         </div>
 
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Department</th>
-                            <th>Total Sales</th>
-                            <th>Target Completion</th>
-                            <th>Status</th>
+        <form asp-controller="UserManagement" asp-action="Index" method="get">
+            <div class="directory-filter-grid">
 
-                            @if (isHrManager)
-                            {
-                                <th>Actions</th>
-                            }
-                        </tr>
-                    </thead>
+                <div class="directory-filter-field">
+                    <label for="search">Employee name</label>
+                    <div class="directory-search-wrap">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-4-4"></path>
+                        </svg>
+                        <input type="search" name="search" id="search" class="form-control directory-search-input" value="@searchText" placeholder="Search by name..." autocomplete="off" />
+                    </div>
+                </div>
 
-                    <tbody>
-                        @if (Model.Count == 0)
+                <div class="directory-filter-field">
+                    <label for="roleId">Employee role</label>
+                    <select name="roleId" id="roleId" class="form-select" asp-items="ViewBag.RoleOptions">
+                        <option value="">All roles</option>
+                    </select>
+                </div>
+
+                <div class="directory-filter-field">
+                    <label for="sortBy">Sort results</label>
+                    <select name="sortBy" id="sortBy" class="form-select">
+                        <option value="name" selected="@(selectedSort == "name")">Name — A to Z</option>
+                        <option value="sales" selected="@(selectedSort == "sales")">Highest total sales</option>
+                        <option value="completion" selected="@(selectedSort == "completion")">Highest target completion</option>
+                    </select>
+                </div>
+
+                <div class="directory-filter-buttons">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                    <a asp-controller="UserManagement" asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    @* Employee results *@
+    <section class="directory-results-card" aria-labelledby="employee-results-heading">
+
+        <div class="directory-results-header">
+            <div class="directory-results-title">
+                <span class="directory-results-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                        <path d="M3 10h18M8 4v16"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2 id="employee-results-heading">Employee Records</h2>
+                    <p>Employee details and current performance figures</p>
+                </div>
+            </div>
+
+            <span class="directory-results-count">@totalCount.ToString("N0") results</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table directory-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Employee</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Department</th>
+                        <th scope="col" class="text-end">Total Sales</th>
+                        <th scope="col">Target Completion</th>
+                        <th scope="col">Status</th>
+
+                        @if (isHrManager)
                         {
+                            <th scope="col" class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="@(isHrManager ? 7 : 6)">
+                                <div class="directory-empty-state">
+                                    <div class="directory-empty-icon">
+                                        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="11" cy="11" r="7"></circle>
+                                            <path d="m20 20-4-4M8 11h6"></path>
+                                        </svg>
+                                    </div>
+
+                                    <h3>No employees found</h3>
+                                    <p>There are no employee records matching the selected filters.</p>
+                                    <a asp-controller="UserManagement" asp-action="Index" class="btn btn-outline-primary">Clear Filters</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var employee in Model)
+                        {
+                            decimal totalSales = salesTotals.TryGetValue(employee.UserId, out decimal salesValue) ? salesValue : 0;
+                            decimal completion = completionTotals.TryGetValue(employee.UserId, out decimal completionValue) ? completionValue : 0;
+                            decimal progressValue = Math.Max(0, Math.Min(100, completion));
+                            string progressWidth = progressValue.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+
+                            string employeeName = employee.Name ?? "Unknown Employee";
+                            string employeeInitial = employeeName.Length > 0 ? employeeName.Substring(0, 1).ToUpperInvariant() : "U";
+                            string roleName = employee.Role?.RoleName ?? "Unassigned";
+                            string departmentName = employee.Department?.DepartmentName ?? "Unassigned";
+                            string roleClass = roleName == "HR Manager" ? "directory-role-hr" : roleName == "Manager" ? "directory-role-manager" : "directory-role-rep";
+
                             <tr>
-                                <td colspan="@(isHrManager ? 8 : 7)" class="text-center text-muted py-4">
-                                    No employees found. Try changing your search or filters.
+                                <td>
+                                    <div class="directory-employee">
+                                        <span class="directory-avatar" aria-hidden="true">@employeeInitial</span>
+
+                                        <div class="directory-employee-info">
+                                            <span class="directory-employee-name">@employeeName</span>
+                                            <span class="directory-employee-email">@employee.Email</span>
+                                        </div>
+                                    </div>
                                 </td>
+
+                                <td>
+                                    <span class="directory-role @roleClass">@roleName</span>
+                                </td>
+
+                                <td>
+                                    <span class="directory-department">@departmentName</span>
+                                </td>
+
+                                <td class="text-end">
+                                    <span class="directory-sales-value">@totalSales.ToString("N0")</span>
+                                </td>
+
+                                <td>
+                                    <div class="directory-completion">
+                                        <span class="directory-completion-value">@completion.ToString("N2")%</span>
+                                        <div class="directory-progress" role="progressbar" aria-label="Target completion for @employeeName" aria-valuenow="@progressValue" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="directory-progress-fill" style="width: @progressWidth"></div>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @if (employee.IsActive)
+                                    {
+                                        <span class="directory-status directory-status-active">
+                                            <span class="directory-status-dot"></span>
+                                            Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="directory-status directory-status-inactive">
+                                            <span class="directory-status-dot"></span>
+                                            Inactive
+                                        </span>
+                                    }
+                                </td>
+
+                                @if (isHrManager)
+                                {
+                                    <td>
+                                        <div class="directory-row-actions">
+                                            <a asp-controller="UserManagement" asp-action="Edit" asp-route-id="@employee.UserId" class="directory-edit-button" aria-label="Edit @employeeName">Edit</a>
+
+                                            @if (employee.IsActive)
+                                            {
+                                                <button type="button" class="directory-deactivate-button" data-bs-toggle="modal" data-bs-target="#deactivateModal-@employee.UserId" aria-label="Deactivate @employeeName">Deactivate</button>
+                                            }
+                                        </div>
+                                    </td>
+                                }
                             </tr>
                         }
-                        else
-                        {
-                            @foreach (var user in Model)
-                            {
-                                decimal totalSales = salesTotals.TryGetValue(user.UserId, out decimal salesValue) ? salesValue : 0;
-                                decimal completion = completionTotals.TryGetValue(user.UserId, out decimal completionValue) ? completionValue : 0;
-
-                                <tr>
-                                    <td class="fw-semibold">@user.Name</td>
-                                    <td>@user.Email</td>
-                                    <td>@user.Role?.RoleName</td>
-                                    <td>@user.Department?.DepartmentName</td>
-                                    <td>@totalSales.ToString("0.##")</td>
-                                    <td>@completion.ToString("0.00")%</td>
-
-                                    <td>
-                                        @if (user.IsActive)
-                                        {
-                                            <span class="badge bg-success">Active</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary">Inactive</span>
-                                        }
-                                    </td>
-
-                                    @if (isHrManager)
-                                    {
-                                        <td>
-                                            <div class="d-flex gap-2">
-                                                <a asp-controller="UserManagement" asp-action="Edit" asp-route-id="@user.UserId" class="btn btn-sm btn-outline-primary">
-                                                    Edit
-                                                </a>
-
-                                                @if (user.IsActive)
-                                                {
-                                                    <form asp-controller="UserManagement" asp-action="Deactivate" asp-route-id="@user.UserId" method="post" onsubmit="return confirm('Are you sure you want to deactivate this account?');">
-                                                        @Html.AntiForgeryToken()
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                            Deactivate
-                                                        </button>
-                                                    </form>
-                                                }
-                                            </div>
-                                        </td>
-                                    }
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </tbody>
+            </table>
         </div>
 
-        @if (totalPages > 1)
-        {
-            <div class="card-footer bg-white">
-                <nav aria-label="Employee directory pages">
-                    <ul class="pagination justify-content-center mb-0">
-                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                            <a class="page-link" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@(currentPage - 1)">
-                                Previous
+        <div class="directory-results-footer">
+            <span class="directory-page-info">Showing <strong>@firstRecord–@lastRecord</strong> of <strong>@totalCount</strong> results</span>
+
+            @if (totalPages > 1)
+            {
+                <nav aria-label="Employee directory pagination">
+                    <ul class="pagination directory-pagination mb-0">
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-controller="UserManagement" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@(currentPage - 1)" aria-label="Previous page">
+                                <span aria-hidden="true">‹</span>
                             </a>
                         </li>
 
-                        @for (int pageNumber = 1; pageNumber <= totalPages; pageNumber++)
+                        @for (int pageNumber = startPage; pageNumber <= endPage; pageNumber++)
                         {
                             <li class="page-item @(pageNumber == currentPage ? "active" : "")">
-                                <a class="page-link" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@pageNumber">
-                                    @pageNumber
-                                </a>
+                                <a class="page-link" asp-controller="UserManagement" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@pageNumber" aria-current="@(pageNumber == currentPage ? "page" : null)">@pageNumber</a>
                             </li>
                         }
 
-                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                            <a class="page-link" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@(currentPage + 1)">
-                                Next
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                            <a class="page-link" asp-controller="UserManagement" asp-action="Index" asp-route-search="@searchText" asp-route-roleId="@selectedRoleId" asp-route-sortBy="@selectedSort" asp-route-page="@(currentPage + 1)" aria-label="Next page">
+                                <span aria-hidden="true">›</span>
                             </a>
                         </li>
                     </ul>
                 </nav>
-            </div>
+            }
+        </div>
+    </section>
+
+    @* HR-only confirmation dialogs. *@
+    @if (isHrManager)
+    {
+        @foreach (var employee in Model)
+        {
+            if (employee.IsActive)
+            {
+                <div class="modal fade" id="deactivateModal-@employee.UserId" tabindex="-1" aria-labelledby="deactivateTitle-@employee.UserId" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content directory-confirm-modal">
+                            <div class="modal-body">
+                                <div class="directory-modal-icon">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M12 3 2 21h20L12 3z"></path>
+                                        <path d="M12 9v5M12 18h.01"></path>
+                                    </svg>
+                                </div>
+
+                                <h2 id="deactivateTitle-@employee.UserId">Deactivate employee?</h2>
+                                <p>You are about to deactivate <strong>@employee.Name</strong>. This account will be marked inactive in the system.</p>
+
+                                <div class="directory-modal-employee">
+                                    <span class="directory-avatar" aria-hidden="true">@(string.IsNullOrEmpty(employee.Name) ? "U" : employee.Name.Substring(0, 1).ToUpperInvariant())</span>
+                                    <div>
+                                        <strong>@employee.Name</strong>
+                                        <span>@employee.Email</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+
+                                <form asp-controller="UserManagement" asp-action="Deactivate" asp-route-id="@employee.UserId" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger">Deactivate Account</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         }
-    </div>
+    }
 </div>
+
+<style>
+    .directory-page {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding-bottom: 25px;
+    }
+
+    .directory-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .directory-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: #63789b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+    }
+
+    .directory-eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4563d2;
+    }
+
+    .directory-heading h1 {
+        margin: 0 0 8px;
+        color: #19263b;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -1.1px;
+    }
+
+    .directory-heading p {
+        margin: 0;
+        color: #718098;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .directory-create-button {
+        min-height: 43px;
+        padding: 11px 18px;
+        white-space: nowrap;
+    }
+
+    .directory-alert {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .directory-alert svg {
+        flex-shrink: 0;
+    }
+
+    .directory-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 26px;
+    }
+
+    .directory-summary-card {
+        min-width: 0;
+        padding: 23px 25px;
+        background: #ffffff;
+        border: 1px solid #e4e9f1;
+        border-radius: 14px;
+        box-shadow: 0 3px 14px rgba(22, 35, 59, 0.035);
+    }
+
+    .directory-summary-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .directory-summary-top > span:first-child {
+        padding-top: 2px;
+        color: #65748c;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .directory-summary-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 12px;
+    }
+
+    .summary-icon-blue {
+        background: #ecf0fe;
+        color: #4762ca;
+    }
+
+    .summary-icon-green {
+        background: #e6f5ee;
+        color: #17816b;
+    }
+
+    .summary-icon-violet {
+        background: #f1edfb;
+        color: #7451b4;
+    }
+
+    .directory-summary-card > strong {
+        display: block;
+        margin-bottom: 5px;
+        color: #18263c;
+        font-size: 30px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -1px;
+    }
+
+    .directory-summary-card > small {
+        display: block;
+        color: #8692a5;
+        font-size: 11px;
+    }
+
+    .directory-filter-card,
+    .directory-results-card {
+        background: #ffffff;
+        border: 1px solid #e4e9f1;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(22, 35, 59, 0.035);
+    }
+
+    .directory-filter-card {
+        padding: 25px 27px 28px;
+        margin-bottom: 25px;
+    }
+
+    .directory-filter-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .directory-filter-heading h2 {
+        margin: 0 0 5px;
+        color: #19263b;
+        font-size: 17px;
+        font-weight: 750;
+    }
+
+    .directory-filter-heading p {
+        margin: 0;
+        color: #8190a4;
+        font-size: 12px;
+    }
+
+    .directory-filter-label {
+        color: #99a5b6;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        white-space: nowrap;
+    }
+
+    .directory-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(220px, 1.3fr) minmax(165px, 0.85fr) minmax(215px, 1.15fr) auto;
+        align-items: end;
+        gap: 16px;
+    }
+
+    .directory-filter-field {
+        min-width: 0;
+    }
+
+    .directory-filter-field label {
+        display: block;
+        margin-bottom: 9px;
+        color: #34435b;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .directory-filter-field .form-control,
+    .directory-filter-field .form-select {
+        width: 100%;
+        min-height: 44px;
+        border-color: #dce3ee;
+        background-color: #ffffff;
+        font-size: 12px;
+    }
+
+    .directory-search-wrap {
+        position: relative;
+    }
+
+    .directory-search-wrap svg {
+        position: absolute;
+        top: 50%;
+        left: 14px;
+        z-index: 1;
+        transform: translateY(-50%);
+        color: #8795a8;
+        pointer-events: none;
+    }
+
+    .directory-search-input {
+        padding-left: 43px !important;
+    }
+
+    .directory-filter-buttons {
+        display: flex;
+        gap: 9px;
+    }
+
+    .directory-filter-buttons .btn {
+        min-height: 44px;
+        padding: 10px 15px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .directory-results-card {
+        overflow: hidden;
+    }
+
+    .directory-results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 22px 25px;
+        border-bottom: 1px solid #e4e9f1;
+    }
+
+    .directory-results-title {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+    }
+
+    .directory-results-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #eff2fb;
+        color: #4561c6;
+    }
+
+    .directory-results-title h2 {
+        margin: 0 0 4px;
+        color: #19263b;
+        font-size: 15px;
+        font-weight: 750;
+    }
+
+    .directory-results-title p {
+        margin: 0;
+        color: #8894a7;
+        font-size: 11px;
+    }
+
+    .directory-results-count {
+        padding: 7px 12px;
+        border: 1px solid #e4e9f1;
+        border-radius: 8px;
+        background: #f8fafd;
+        color: #61728c;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .directory-table {
+        min-width: 1040px;
+    }
+
+    .directory-table thead th {
+        padding: 16px 19px;
+        background: #f8fafd;
+        border-bottom: 1px solid #e4e9f1;
+        color: #758299;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        white-space: nowrap;
+    }
+
+    .directory-table tbody td {
+        padding: 19px;
+        border-bottom: 1px solid #edf0f5;
+        background: #ffffff;
+        color: #43526a;
+        font-size: 12px;
+        vertical-align: middle;
+    }
+
+    .directory-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .directory-table tbody tr:hover td {
+        background: #f8fafd;
+    }
+
+    .directory-employee {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 185px;
+    }
+
+    .directory-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 41px;
+        height: 41px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #e9eefb;
+        color: #4059a8;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .directory-employee-info {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .directory-employee-name {
+        color: #1e2c42;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .directory-employee-email {
+        color: #8a97a9;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .directory-role {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .directory-role-hr {
+        background: #f1ebfa;
+        color: #7550aa;
+    }
+
+    .directory-role-manager {
+        background: #eaf0ff;
+        color: #4561bd;
+    }
+
+    .directory-role-rep {
+        background: #eaf4f4;
+        color: #287b77;
+    }
+
+    .directory-department {
+        color: #57667e;
+        font-size: 12px;
+    }
+
+    .directory-sales-value {
+        color: #1c2b42;
+        font-size: 13px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .directory-completion {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        min-width: 110px;
+    }
+
+    .directory-completion-value {
+        color: #263650;
+        font-size: 12px;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .directory-progress {
+        width: 100%;
+        height: 6px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #edf1f7;
+    }
+
+    .directory-progress-fill {
+        height: 100%;
+        border-radius: 10px;
+        background: #5870d3;
+    }
+
+    .directory-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .directory-status-dot {
+        width: 6px;
+        height: 6px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .directory-status-active {
+        background: #e7f5ed;
+        color: #16775c;
+    }
+
+    .directory-status-inactive {
+        background: #edf0f4;
+        color: #788497;
+    }
+
+    .directory-row-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .directory-edit-button,
+    .directory-deactivate-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 33px;
+        padding: 7px 11px;
+        border: 1px solid #d8e0ed;
+        border-radius: 7px;
+        background: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .directory-edit-button {
+        color: #405bc2;
+    }
+
+    .directory-edit-button:hover {
+        background: #edf1fd;
+        border-color: #bfcaf2;
+        color: #3048a9;
+    }
+
+    .directory-deactivate-button {
+        color: #af3e4a;
+        border-color: #e9ced3;
+    }
+
+    .directory-deactivate-button:hover {
+        background: #fbeef0;
+        border-color: #e3b3bc;
+        color: #94303c;
+    }
+
+    .directory-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 65px 20px;
+        text-align: center;
+    }
+
+    .directory-empty-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 68px;
+        height: 68px;
+        margin-bottom: 18px;
+        border-radius: 18px;
+        background: #f0f3fa;
+        color: #8190aa;
+    }
+
+    .directory-empty-state h3 {
+        margin-bottom: 9px;
+        font-size: 17px;
+    }
+
+    .directory-empty-state p {
+        margin-bottom: 20px;
+        color: #8190a4;
+        font-size: 12px;
+    }
+
+    .directory-results-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 19px 25px;
+        border-top: 1px solid #e4e9f1;
+    }
+
+    .directory-page-info {
+        color: #8793a5;
+        font-size: 11px;
+    }
+
+    .directory-page-info strong {
+        color: #34465f;
+        font-weight: 750;
+    }
+
+    .directory-pagination {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .directory-pagination .page-link {
+        min-width: 35px;
+        min-height: 35px;
+        font-size: 11px;
+    }
+
+    .directory-confirm-modal {
+        border: 0;
+        border-radius: 17px;
+    }
+
+    .directory-confirm-modal .modal-body {
+        padding: 30px 30px 20px;
+    }
+
+    .directory-modal-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        margin-bottom: 20px;
+        border-radius: 14px;
+        background: #fbecef;
+        color: #b63e4b;
+    }
+
+    .directory-confirm-modal h2 {
+        margin-bottom: 12px;
+        font-size: 22px;
+    }
+
+    .directory-confirm-modal p {
+        margin-bottom: 20px;
+        color: #6b7890;
+        font-size: 13px;
+        line-height: 1.8;
+    }
+
+    .directory-modal-employee {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px;
+        border: 1px solid #e4e9f1;
+        border-radius: 10px;
+        background: #f8fafd;
+    }
+
+    .directory-modal-employee > div {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .directory-modal-employee strong {
+        color: #1d2c43;
+        font-size: 12px;
+    }
+
+    .directory-modal-employee > div > span {
+        color: #8190a4;
+        font-size: 11px;
+    }
+
+    .directory-confirm-modal .modal-footer {
+        padding: 20px 30px;
+        gap: 10px;
+    }
+
+    @@media (max-width: 1300px) {
+        .directory-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .directory-filter-buttons {
+            align-self: end;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .directory-heading {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .directory-heading h1 {
+            font-size: 26px;
+        }
+
+        .directory-create-button {
+            width: 100%;
+        }
+
+        .directory-summary-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .directory-summary-card {
+            padding: 20px;
+        }
+
+        .directory-filter-card {
+            padding: 22px 18px;
+        }
+
+        .directory-filter-grid {
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .directory-filter-heading {
+            flex-direction: column;
+        }
+
+        .directory-filter-buttons {
+            width: 100%;
+        }
+
+        .directory-filter-buttons .btn {
+            flex: 1;
+        }
+
+        .directory-results-header {
+            padding: 20px 17px;
+        }
+
+        .directory-results-title p {
+            display: none;
+        }
+
+        .directory-results-footer {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 19px;
+        }
+
+        .directory-confirm-modal .modal-body {
+            padding: 25px;
+        }
+
+        .directory-confirm-modal .modal-footer {
+            padding: 17px 25px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .directory-edit-button,
+        .directory-deactivate-button {
+            transition: none;
+        }
+    }
+</style>

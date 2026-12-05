@@ -1,148 +1,156 @@
-﻿@model SalesPerformanceManagement.ViewModels.CreateSalesTargetViewModel
+﻿
+@model SalesPerformanceManagement.ViewModels.CreateSalesTargetViewModel
 
 @{
     ViewData["Title"] = "Create Sales Target";
 }
 
-<div class="container mt-4">
-
-    <div class="mb-4">
-        <h2>Create Sales Target</h2>
-
-        <p class="text-muted">
-            Assign a new sales target to a Sales Representative.
-        </p>
+<div class="workspace-page">
+    <div class="workspace-breadcrumb">
+        <a asp-controller="SalesTarget" asp-action="Index">Sales Targets</a>
+        <span>/</span>
+        <span>Create Target</span>
     </div>
 
-    <div class="card">
-        <div class="card-body">
+    <div class="workspace-heading">
+        <div>
+            <span class="workspace-eyebrow">SALES MANAGEMENT</span>
+            <h1>Create Sales Target</h1>
+            <p>Define a measurable goal and assign it to a Sales Representative.</p>
+        </div>
+        <a asp-controller="SalesTarget" asp-action="Index" class="btn btn-outline-secondary">Back to Targets</a>
+    </div>
 
-            <form asp-controller="SalesTarget"
-                  asp-action="Create"
-                  method="post">
+    <div class="workspace-form-layout">
+        <section class="workspace-form-card">
+            <div class="workspace-card-heading">
+                <div class="workspace-heading-icon">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="12" r="1"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h2>Target Details</h2>
+                    <p>Complete the information below to create an assignment.</p>
+                </div>
+            </div>
 
+            <form asp-controller="SalesTarget" asp-action="Create" method="post" class="workspace-form-body">
                 @Html.AntiForgeryToken()
 
-                <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3">
-                </div>
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                <div class="mb-3">
-
-                    <label asp-for="SalesRepresentativeId"
-                           class="form-label">
-                    </label>
-
-                    <select asp-for="SalesRepresentativeId"
-                            asp-items="ViewBag.SalesRepresentatives"
-                            class="form-select">
-
-                        <option value="">
-                            Select Sales Representative
-                        </option>
-
-                    </select>
-
-                    <span asp-validation-for="SalesRepresentativeId"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="TargetValue"
-                           class="form-label">
-                    </label>
-
-                    <input asp-for="TargetValue"
-                           class="form-control" />
-
-                    <span asp-validation-for="TargetValue"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="Timeframe"
-                           class="form-label">
-                    </label>
-
-                    <select asp-for="Timeframe"
-                            asp-items="ViewBag.Timeframes"
-                            class="form-select">
-
-                        <option value="">
-                            Select Timeframe
-                        </option>
-
-                    </select>
-
-                    <span asp-validation-for="Timeframe"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-
-                        <label asp-for="StartDate"
-                               class="form-label">
-                        </label>
-
-                        <input asp-for="StartDate"
-                               class="form-control" />
-
-                        <span asp-validation-for="StartDate"
-                              class="text-danger">
-                        </span>
-
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">01</span>
+                        <div>
+                            <h3>Employee Assignment</h3>
+                            <p>Select the employee who will be responsible for this target.</p>
+                        </div>
                     </div>
 
-                    <div class="col-md-6 mb-3">
+                    <div class="workspace-field">
+                        <label asp-for="SalesRepresentativeId" class="form-label">Sales Representative <span class="workspace-required">*</span></label>
+                        <select asp-for="SalesRepresentativeId" asp-items="ViewBag.SalesRepresentatives" class="form-select">
+                            <option value="">Select Sales Representative</option>
+                        </select>
+                        <span asp-validation-for="SalesRepresentativeId" class="text-danger"></span>
+                    </div>
+                </div>
 
-                        <label asp-for="EndDate"
-                               class="form-label">
-                        </label>
-
-                        <input asp-for="EndDate"
-                               class="form-control" />
-
-                        <span asp-validation-for="EndDate"
-                              class="text-danger">
-                        </span>
-
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">02</span>
+                        <div>
+                            <h3>Performance Goal</h3>
+                            <p>Set the sales quantity and target timeframe.</p>
+                        </div>
                     </div>
 
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="TargetValue" class="form-label">Target Value <span class="workspace-required">*</span></label>
+                            <input asp-for="TargetValue" type="number" min="0.01" step="0.01" class="form-control" placeholder="Enter target quantity" />
+                            <span asp-validation-for="TargetValue" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="Timeframe" class="form-label">Timeframe <span class="workspace-required">*</span></label>
+                            <select asp-for="Timeframe" asp-items="ViewBag.Timeframes" class="form-select">
+                                <option value="">Select Timeframe</option>
+                            </select>
+                            <span asp-validation-for="Timeframe" class="text-danger"></span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="mt-3">
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">03</span>
+                        <div>
+                            <h3>Target Period</h3>
+                            <p>Specify when the assignment becomes active and when it ends.</p>
+                        </div>
+                    </div>
 
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Create Target
-                    </button>
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="StartDate" class="form-label">Start Date <span class="workspace-required">*</span></label>
+                            <input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="StartDate" class="text-danger"></span>
+                        </div>
 
-                    <a asp-controller="SalesTarget"
-                       asp-action="Index"
-                       class="btn btn-secondary">
-                        Cancel
-                    </a>
+                        <div class="workspace-field">
+                            <label asp-for="EndDate" class="form-label">End Date <span class="workspace-required">*</span></label>
+                            <input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="EndDate" class="text-danger"></span>
+                        </div>
+                    </div>
 
+                    <div class="workspace-info-note">
+                        Target status is calculated automatically from its start and end dates. A target becomes active during its assigned period.
+                    </div>
                 </div>
 
+                <div class="workspace-form-footer">
+                    <a asp-controller="SalesTarget" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Create Sales Target</button>
+                </div>
             </form>
+        </section>
 
-        </div>
+        <aside class="workspace-help-card">
+            <div class="workspace-help-symbol">SP</div>
+            <h3>Assignment Guide</h3>
+            <p>Sales targets establish measurable expectations for individual Sales Representatives.</p>
+
+            <div class="workspace-help-item">
+                <strong>Employee</strong>
+                <span>Assign the target to an active Sales Representative.</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Target Quantity</strong>
+                <span>Set a positive sales goal using the same quantity-based metric as sales entries.</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Timeframe</strong>
+                <span>Choose Daily, Weekly or Monthly, based on the intended reporting period.</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Schedule</strong>
+                <span>The end date must not be earlier than the start date.</span>
+            </div>
+
+            <div class="workspace-help-footer">SALES PERFORMANCE MANAGEMENT</div>
+        </aside>
     </div>
-
 </div>
 
-@section Scripts
-{
+@section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

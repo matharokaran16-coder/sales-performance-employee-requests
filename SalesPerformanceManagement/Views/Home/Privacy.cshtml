@@ -1,6 +1,37 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+﻿
+@{
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="workspace-page">
+    <div class="workspace-heading">
+        <div>
+            <span class="workspace-eyebrow">PLATFORM INFORMATION</span>
+            <h1>Privacy & Account Access</h1>
+            <p>Information about using the employee operations platform responsibly.</p>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Back to Overview</a>
+    </div>
+
+    <section class="card">
+        <div class="card-body p-4 p-md-5">
+            <h2 class="h5 mb-3">Authorized Access</h2>
+            <p>This application is designed for authorized users involved in sales performance and employee operations.</p>
+
+            <hr class="my-4" />
+
+            <h2 class="h5 mb-3">Employee Information</h2>
+            <p>Employee accounts, sales records, performance reports and workplace requests are managed through the application's assigned roles and access permissions.</p>
+
+            <hr class="my-4" />
+
+            <h2 class="h5 mb-3">Account Security</h2>
+            <p>Users should protect their login credentials, avoid sharing accounts and sign out when using shared computers.</p>
+
+            <hr class="my-4" />
+
+            <h2 class="h5 mb-3">Support</h2>
+            <p class="mb-0">Contact the application's administrator if you have questions about account permissions or the information available through your role.</p>
+        </div>
+    </section>
+</div>

@@ -1,151 +1,157 @@
-﻿@model SalesPerformanceManagement.ViewModels.EditSalesTargetViewModel
+﻿
+@model SalesPerformanceManagement.ViewModels.EditSalesTargetViewModel
 
 @{
     ViewData["Title"] = "Edit Sales Target";
 }
 
-<div class="container mt-4">
-
-    <div class="mb-4">
-        <h2>Edit Sales Target</h2>
-
-        <p class="text-muted">
-            Update the target assignment and target details.
-        </p>
+<div class="workspace-page">
+    <div class="workspace-breadcrumb">
+        <a asp-controller="SalesTarget" asp-action="Index">Sales Targets</a>
+        <span>/</span>
+        <span>Edit Target</span>
     </div>
 
-    <div class="card">
-        <div class="card-body">
-
-            <form asp-controller="SalesTarget"
-                  asp-action="Edit"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <input asp-for="TargetId"
-                       type="hidden" />
-
-                <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3">
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="SalesRepresentativeId"
-                           class="form-label">
-                    </label>
-
-                    <select asp-for="SalesRepresentativeId"
-                            asp-items="ViewBag.SalesRepresentatives"
-                            class="form-select">
-
-                        <option value="">
-                            Select Sales Representative
-                        </option>
-
-                    </select>
-
-                    <span asp-validation-for="SalesRepresentativeId"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="TargetValue"
-                           class="form-label">
-                    </label>
-
-                    <input asp-for="TargetValue"
-                           class="form-control" />
-
-                    <span asp-validation-for="TargetValue"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="mb-3">
-
-                    <label asp-for="Timeframe"
-                           class="form-label">
-                    </label>
-
-                    <select asp-for="Timeframe"
-                            asp-items="ViewBag.Timeframes"
-                            class="form-select">
-
-                        <option value="">
-                            Select Timeframe
-                        </option>
-
-                    </select>
-
-                    <span asp-validation-for="Timeframe"
-                          class="text-danger">
-                    </span>
-
-                </div>
-
-                <div class="row">
-
-                    <div class="col-md-6 mb-3">
-
-                        <label asp-for="StartDate"
-                               class="form-label">
-                        </label>
-
-                        <input asp-for="StartDate"
-                               class="form-control" />
-
-                        <span asp-validation-for="StartDate"
-                              class="text-danger">
-                        </span>
-
-                    </div>
-
-                    <div class="col-md-6 mb-3">
-
-                        <label asp-for="EndDate"
-                               class="form-label">
-                        </label>
-
-                        <input asp-for="EndDate"
-                               class="form-control" />
-
-                        <span asp-validation-for="EndDate"
-                              class="text-danger">
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <div class="mt-3">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Save Changes
-                    </button>
-
-                    <a asp-controller="SalesTarget"
-                       asp-action="Index"
-                       class="btn btn-secondary">
-                        Cancel
-                    </a>
-
-                </div>
-
-            </form>
-
+    <div class="workspace-heading">
+        <div>
+            <span class="workspace-eyebrow">SALES MANAGEMENT</span>
+            <h1>Edit Sales Target</h1>
+            <p>Update an employee's assigned goal, timeframe or target period.</p>
         </div>
+        <a asp-controller="SalesTarget" asp-action="Index" class="btn btn-outline-secondary">Back to Targets</a>
     </div>
 
+    <div class="workspace-form-layout">
+        <section class="workspace-form-card">
+            <div class="workspace-card-heading">
+                <div class="workspace-heading-icon">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <circle cx="12" cy="12" r="1"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h2>Update Assignment</h2>
+                    <p>Target #@Model.TargetId — edit the fields below and save your changes.</p>
+                </div>
+            </div>
+
+            <form asp-controller="SalesTarget" asp-action="Edit" method="post" class="workspace-form-body">
+                @Html.AntiForgeryToken()
+                <input asp-for="TargetId" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">01</span>
+                        <div>
+                            <h3>Employee Assignment</h3>
+                            <p>Confirm or change the employee responsible for this target.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field">
+                        <label asp-for="SalesRepresentativeId" class="form-label">Sales Representative <span class="workspace-required">*</span></label>
+                        <select asp-for="SalesRepresentativeId" asp-items="ViewBag.SalesRepresentatives" class="form-select">
+                            <option value="">Select Sales Representative</option>
+                        </select>
+                        <span asp-validation-for="SalesRepresentativeId" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">02</span>
+                        <div>
+                            <h3>Performance Goal</h3>
+                            <p>Adjust the required target quantity or timeframe.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="TargetValue" class="form-label">Target Value <span class="workspace-required">*</span></label>
+                            <input asp-for="TargetValue" type="number" min="0.01" step="0.01" class="form-control" />
+                            <span asp-validation-for="TargetValue" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="Timeframe" class="form-label">Timeframe <span class="workspace-required">*</span></label>
+                            <select asp-for="Timeframe" asp-items="ViewBag.Timeframes" class="form-select">
+                                <option value="">Select Timeframe</option>
+                            </select>
+                            <span asp-validation-for="Timeframe" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workspace-form-section">
+                    <div class="workspace-section-heading">
+                        <span class="workspace-step">03</span>
+                        <div>
+                            <h3>Target Period</h3>
+                            <p>Update the effective dates of this assignment.</p>
+                        </div>
+                    </div>
+
+                    <div class="workspace-field-grid">
+                        <div class="workspace-field">
+                            <label asp-for="StartDate" class="form-label">Start Date <span class="workspace-required">*</span></label>
+                            <input asp-for="StartDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="StartDate" class="text-danger"></span>
+                        </div>
+
+                        <div class="workspace-field">
+                            <label asp-for="EndDate" class="form-label">End Date <span class="workspace-required">*</span></label>
+                            <input asp-for="EndDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="EndDate" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="workspace-info-note">
+                        Changes to target values or dates can affect calculated performance metrics for the assigned employee.
+                    </div>
+                </div>
+
+                <div class="workspace-form-footer">
+                    <a asp-controller="SalesTarget" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="workspace-help-card">
+            <div class="workspace-help-symbol">SP</div>
+            <h3>Editing an Existing Target</h3>
+            <p>Changes are saved to the existing assignment rather than creating a duplicate.</p>
+
+            <div class="workspace-help-item">
+                <strong>Target Reference</strong>
+                <span>Assignment #@Model.TargetId</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Employee Assignment</strong>
+                <span>The selected employee will be associated with this target.</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Reporting Impact</strong>
+                <span>Performance reports use the target's updated value and active date range.</span>
+            </div>
+
+            <div class="workspace-help-item">
+                <strong>Validation</strong>
+                <span>The target must have a positive value and a valid date range.</span>
+            </div>
+
+            <div class="workspace-help-footer">SALES PERFORMANCE MANAGEMENT</div>
+        </aside>
+    </div>
 </div>
 
-@section Scripts
-{
+@section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

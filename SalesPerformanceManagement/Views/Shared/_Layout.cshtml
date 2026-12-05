@@ -1,10 +1,34 @@
-﻿<!DOCTYPE html>
+﻿
+@{
+    string controllerName = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string actionName = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string pageTitle = ViewData["Title"]?.ToString() ?? "Overview";
+
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    bool isHrManager = User.IsInRole("HR Manager");
+    bool isManager = User.IsInRole("Manager");
+    bool isSalesRep = User.IsInRole("Sales Representative");
+
+    string displayName = User.Identity?.Name ?? "Employee";
+    string userInitial = displayName.Length > 0 ? displayName.Substring(0, 1).ToUpperInvariant() : "U";
+    string userRole = isHrManager ? "HR Manager" : isManager ? "Manager" : isSalesRep ? "Sales Representative" : "Employee";
+
+    bool isHome = controllerName == "Home" && actionName == "Index";
+    bool isDirectory = controllerName == "UserManagement";
+    bool isTargets = controllerName == "SalesTarget";
+    bool isSales = controllerName == "SalesEntry";
+    bool isPerformance = controllerName == "Performance";
+    bool isRequests = controllerName == "Request";
+}
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111d33" />
 
-    <title>@ViewData["Title"] - SalesPerformanceManagement</title>
+    <title>@pageTitle | Sales Performance</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -12,115 +36,294 @@
 </head>
 
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
+    @if (isAuthenticated)
+    {
+        <div class="app-shell">
 
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                    SalesPerformanceManagement
+            @* Main sidebar navigation *@
+            <aside class="app-sidebar" id="appSidebar" aria-label="Application sidebar">
+
+                <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="sidebar-brand-icon" aria-hidden="true">SP</span>
+
+                    <span class="sidebar-brand-text">
+                        <span class="sidebar-brand-name">Sales Performance</span>
+                        <span class="sidebar-brand-subtitle">OPERATIONS PLATFORM</span>
+                    </span>
                 </a>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+                <nav class="sidebar-nav" aria-label="Main navigation">
 
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                    <div class="sidebar-section-title">WORKSPACE</div>
 
-                        @* HR Managers handle employee account management. *@
-                        @if (User.IsInRole("HR Manager"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="UserManagement" asp-action="Index">
-                                    User Management
-                                </a>
-                            </li>
-                        }
+                    <a class="sidebar-nav-link @(isHome ? "active" : "")" asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                        </svg>
+                        <span>Overview</span>
+                    </a>
 
-                        @* Managers handle targets, reports, employee information and requests. *@
-                        @if (User.IsInRole("Manager"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="SalesTarget" asp-action="Index">
-                                    Sales Targets
-                                </a>
-                            </li>
+                    @if (isHrManager)
+                    {
+                        <div class="sidebar-section-title">ADMINISTRATION</div>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Performance" asp-action="Team">
-                                    Team Performance
-                                </a>
-                            </li>
+                        <a class="sidebar-nav-link @(isDirectory ? "active" : "")" asp-controller="UserManagement" asp-action="Index" aria-current="@(isDirectory ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            <span>User Management</span>
+                        </a>
+                    }
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="UserManagement" asp-action="Index">
-                                    Employee Directory
-                                </a>
-                            </li>
+                    @if (isManager)
+                    {
+                        <div class="sidebar-section-title">SALES MANAGEMENT</div>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Request" asp-action="Manage">
-                                    Employee Requests
-                                </a>
-                            </li>
-                        }
+                        <a class="sidebar-nav-link @(isTargets ? "active" : "")" asp-controller="SalesTarget" asp-action="Index" aria-current="@(isTargets ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <circle cx="12" cy="12" r="1"></circle>
+                            </svg>
+                            <span>Sales Targets</span>
+                        </a>
 
-                        @* Sales Representatives manage their own sales, reports and requests. *@
-                        @if (User.IsInRole("Sales Representative"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="SalesEntry" asp-action="Index">
-                                    Sales Entries
-                                </a>
-                            </li>
+                        <a class="sidebar-nav-link @(isPerformance ? "active" : "")" asp-controller="Performance" asp-action="Team" aria-current="@(isPerformance ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3v18h18"></path>
+                                <path d="m7 15 4-4 3 2 5-6"></path>
+                            </svg>
+                            <span>Team Performance</span>
+                        </a>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Performance" asp-action="Mine">
-                                    My Performance
-                                </a>
-                            </li>
+                        <a class="sidebar-nav-link @(isDirectory ? "active" : "")" asp-controller="UserManagement" asp-action="Index" aria-current="@(isDirectory ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="9" cy="8" r="3"></circle>
+                                <path d="M3 20v-2a6 6 0 0 1 12 0v2"></path>
+                                <path d="M17 8h4"></path>
+                                <path d="M17 12h4"></path>
+                                <path d="M17 16h4"></path>
+                            </svg>
+                            <span>Employee Directory</span>
+                        </a>
 
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Request" asp-action="Mine">
-                                    My Requests
-                                </a>
-                            </li>
-                        }
+                        <div class="sidebar-section-title">EMPLOYEE OPERATIONS</div>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
-                                Home
-                            </a>
-                        </li>
+                        <a class="sidebar-nav-link @(isRequests ? "active" : "")" asp-controller="Request" asp-action="Manage" aria-current="@(isRequests ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+                                <path d="M9 4.5h6"></path>
+                                <path d="m9 13 2 2 4-4"></path>
+                            </svg>
+                            <span>Employee Requests</span>
+                        </a>
+                    }
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">
-                                Privacy
-                            </a>
-                        </li>
+                    @if (isSalesRep)
+                    {
+                        <div class="sidebar-section-title">MY WORKSPACE</div>
 
-                    </ul>
+                        <a class="sidebar-nav-link @(isSales ? "active" : "")" asp-controller="SalesEntry" asp-action="Index" aria-current="@(isSales ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                                <path d="M8 8h8"></path>
+                                <path d="M8 12h8"></path>
+                                <path d="M8 16h5"></path>
+                            </svg>
+                            <span>Sales Entries</span>
+                        </a>
+
+                        <a class="sidebar-nav-link @(isPerformance ? "active" : "")" asp-controller="Performance" asp-action="Mine" aria-current="@(isPerformance ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3v18h18"></path>
+                                <path d="M7 16v-5"></path>
+                                <path d="M12 16V7"></path>
+                                <path d="M17 16v-8"></path>
+                            </svg>
+                            <span>My Performance</span>
+                        </a>
+
+                        <a class="sidebar-nav-link @(isRequests ? "active" : "")" asp-controller="Request" asp-action="Mine" aria-current="@(isRequests ? "page" : null)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="5" y="4" width="14" height="17" rx="2"></rect>
+                                <path d="M9 9h6"></path>
+                                <path d="M9 13h6"></path>
+                                <path d="M9 17h4"></path>
+                            </svg>
+                            <span>My Requests</span>
+                        </a>
+                    }
+
+                    <div class="sidebar-section-title">ACCOUNT</div>
+
+                    <a class="sidebar-nav-link @(controllerName == "Home" && actionName == "Privacy" ? "active" : "")" asp-controller="Home" asp-action="Privacy">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            <path d="m9 12 2 2 4-4"></path>
+                        </svg>
+                        <span>Privacy</span>
+                    </a>
+                </nav>
+
+                @* Identity and logout remain at the bottom of the sidebar. *@
+                <div class="sidebar-footer">
+
+                    <div class="sidebar-user mb-3">
+                        <span class="sidebar-avatar" aria-hidden="true">@userInitial</span>
+
+                        <span class="sidebar-brand-text">
+                            <span class="sidebar-user-name">@displayName</span>
+                            <span class="sidebar-user-role">@userRole</span>
+                        </span>
+                    </div>
+
+                    <form asp-controller="Session" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit" class="sidebar-nav-link" style="border: 0; background: transparent; cursor: pointer; font-family: inherit; text-align: left;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M10 17l5-5-5-5"></path>
+                                <path d="M15 12H3"></path>
+                                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
+                            </svg>
+                            <span>Sign Out</span>
+                        </button>
+                    </form>
                 </div>
+            </aside>
+
+            @* Clicking the backdrop closes the sidebar on smaller screens. *@
+            <button type="button" class="sidebar-backdrop" id="sidebarBackdrop" aria-label="Close navigation" style="border: 0;"></button>
+
+            <div class="app-main">
+
+                <header class="app-topbar">
+
+                    <div class="d-flex align-items-center gap-3">
+                        <button type="button" class="app-sidebar-toggle" id="sidebarToggle" aria-label="Open navigation menu" aria-controls="appSidebar" aria-expanded="false">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                <path d="M4 7h16"></path>
+                                <path d="M4 12h16"></path>
+                                <path d="M4 17h16"></path>
+                            </svg>
+                        </button>
+
+                        <div>
+                            <h1 class="topbar-title">@pageTitle</h1>
+                            <div class="topbar-subtitle d-none d-sm-block">Sales and employee operations</div>
+                        </div>
+                    </div>
+
+                    <div class="topbar-actions">
+                        <span class="badge bg-primary d-none d-sm-inline-flex">@userRole</span>
+                        <span class="sidebar-avatar" aria-label="Signed in as @displayName">@userInitial</span>
+                    </div>
+                </header>
+
+                <main role="main" class="app-content" id="mainContent">
+                    @RenderBody()
+                </main>
+
+                <footer class="app-footer">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <span>&copy; 2026 Sales Performance Management</span>
+                        <span>Internal Operations Platform</span>
+                    </div>
+                </footer>
             </div>
-        </nav>
-    </header>
-
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SalesPerformanceManagement -
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
-    </footer>
+    }
+    else
+    {
+        @* Login and other public pages use a clean layout without the employee sidebar. *@
+        <div class="app-shell">
+            <div class="app-main" style="margin-left: 0;">
+
+                <header class="app-topbar">
+                    <a class="d-flex align-items-center gap-3 text-decoration-none" asp-controller="Home" asp-action="Index">
+                        <span class="sidebar-brand-icon" aria-hidden="true">SP</span>
+
+                        <span>
+                            <span class="d-block fw-bold" style="color: #111d33;">Sales Performance</span>
+                            <span class="d-block text-muted small">Operations Platform</span>
+                        </span>
+                    </a>
+
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Login">
+                        Employee Sign In
+                    </a>
+                </header>
+
+                <main role="main" class="app-content">
+                    @RenderBody()
+                </main>
+
+                <footer class="app-footer">
+                    &copy; 2026 Sales Performance Management
+                </footer>
+            </div>
+        </div>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            const sidebar = document.getElementById("appSidebar");
+            const toggle = document.getElementById("sidebarToggle");
+            const backdrop = document.getElementById("sidebarBackdrop");
+
+            if (!sidebar || !toggle || !backdrop) {
+                return;
+            }
+
+            function closeSidebar() {
+                sidebar.classList.remove("is-open");
+                backdrop.classList.remove("is-visible");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.setAttribute("aria-label", "Open navigation menu");
+                document.body.style.overflow = "";
+            }
+
+            function openSidebar() {
+                sidebar.classList.add("is-open");
+                backdrop.classList.add("is-visible");
+                toggle.setAttribute("aria-expanded", "true");
+                toggle.setAttribute("aria-label", "Close navigation menu");
+                document.body.style.overflow = "hidden";
+            }
+
+            toggle.addEventListener("click", function () {
+                if (sidebar.classList.contains("is-open")) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+
+            backdrop.addEventListener("click", closeSidebar);
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape") {
+                    closeSidebar();
+                }
+            });
+
+            window.addEventListener("resize", function () {
+                if (window.innerWidth >= 992) {
+                    closeSidebar();
+                }
+            });
+        })();
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

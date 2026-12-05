@@ -6,105 +6,81 @@ namespace SalesPerformanceManagement.Data
 {
     public class DbInitializer
     {
-        // Initializes the database when the application starts.
         public static void Initialize(ApplicationDbContext context)
         {
-            // Applies any pending Entity Framework Core migrations to the database.
+            // Create or update the tables before reading them.
             context.Database.Migrate();
 
-            // Checks whether the Roles table is empty before adding the required roles.
-            if (!context.Roles.Any())
+            EnsureRole(context, "Sales Representative");
+            EnsureRole(context, "Manager");
+            Role hrRole = EnsureRole(context, "HR Manager");
+
+            Department salesDepartment = EnsureSalesDepartment(context);
+
+            // Only create the first HR account on an empty database.
+            // Starting the app again will not reset anyone's password.
+            if (context.Users.Any())
             {
-                // Creates the Sales Representative role.
-                Role salesRepresentative = new Role
-                {
-                    RoleName = "Sales Representative"
-                };
-
-                // Creates the Manager role.
-                Role manager = new Role
-                {
-                    RoleName = "Manager"
-                };
-
-                // Creates the HR Manager role.
-                Role hrManager = new Role
-                {
-                    RoleName = "HR Manager"
-                };
-
-                // Adds all three required roles to the Roles table.
-                context.Roles.Add(salesRepresentative);
-                context.Roles.Add(manager);
-                context.Roles.Add(hrManager);
-
-                // Saves the new role records to the database.
-                context.SaveChanges();
+                return;
             }
 
-            // Checks whether the Departments table is empty before creating the initial department.
-            if (!context.Departments.Any())
+            string? initialPassword = Environment.GetEnvironmentVariable("SPM_BOOTSTRAP_HR_PASSWORD");
+
+            if (string.IsNullOrWhiteSpace(initialPassword))
             {
-                // Creates the Sales department.
-                Department salesDepartment = new Department
-                {
-                    DepartmentName = "Sales"
-                };
-
-                // Adds the Sales department to the database.
-                context.Departments.Add(salesDepartment);
-
-                // Saves the new department record.
-                context.SaveChanges();
+                throw new InvalidOperationException("Set SPM_BOOTSTRAP_HR_PASSWORD before starting with an empty database.");
             }
 
-            // Checks whether any users already exist before creating the initial HR account.
-            if (!context.Users.Any())
+            User hrUser = new User
             {
-                // Finds the HR Manager role that was created earlier.
-                Role? hrRole =
-                    (from role in context.Roles
-                     where role.RoleName == "HR Manager"
-                     select role)
-                    .FirstOrDefault();
+                Name = "HR Manager",
+                Email = "hrmanager@company.com",
+                RoleId = hrRole.RoleId,
+                DepartmentId = salesDepartment.DepartmentId,
+                IsActive = true
+            };
 
-                // Finds the Sales department that was created earlier.
-                Department? salesDepartment =
-                    (from department in context.Departments
-                     where department.DepartmentName == "Sales"
-                     select department)
-                    .FirstOrDefault();
+            PasswordHasher<User> passwordHasher = new PasswordHasher<User>();
+            hrUser.PasswordHash = passwordHasher.HashPassword(hrUser, initialPassword);
 
-                // Only creates the initial HR user if both the required role and department exist.
-                if (hrRole != null && salesDepartment != null)
-                {
-                    // Creates the first HR Manager account used to access the system.
-                    User hrUser = new User
-                    {
-                        Name = "HR Manager",
-                        Email = "hrmanager@company.com",
-                        RoleId = hrRole.RoleId,
-                        DepartmentId = salesDepartment.DepartmentId,
-                        IsActive = true
-                    };
+            context.Users.Add(hrUser);
+            context.SaveChanges();
+        }
 
-                    // Creates ASP.NET Core's password hashing utility.
-                    PasswordHasher<User> passwordHasher =
-                        new PasswordHasher<User>();
+        private static Role EnsureRole(ApplicationDbContext context, string roleName)
+        {
+            Role? existingRole = (from role in context.Roles
+                                  where role.RoleName == roleName
+                                  select role).FirstOrDefault();
 
-                    // Hashes the initial HR password before storing it in the database.
-                    hrUser.PasswordHash =
-                        passwordHasher.HashPassword(
-                            hrUser,
-                            "HrManager123");
-
-                    // Adds the HR Manager user to the Users table.
-                    context.Users.Add(hrUser);
-
-                    // Saves the initial HR Manager account to the database.
-                    context.SaveChanges();
-                }
+            if (existingRole != null)
+            {
+                return existingRole;
             }
+
+            Role newRole = new Role { RoleName = roleName };
+            context.Roles.Add(newRole);
+            context.SaveChanges();
+
+            return newRole;
+        }
+
+        private static Department EnsureSalesDepartment(ApplicationDbContext context)
+        {
+            Department? existingDepartment = (from department in context.Departments
+                                              where department.DepartmentName == "Sales"
+                                              select department).FirstOrDefault();
+
+            if (existingDepartment != null)
+            {
+                return existingDepartment;
+            }
+
+            Department newDepartment = new Department { DepartmentName = "Sales" };
+            context.Departments.Add(newDepartment);
+            context.SaveChanges();
+
+            return newDepartment;
         }
     }
 }

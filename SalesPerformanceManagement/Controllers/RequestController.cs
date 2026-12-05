@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SalesPerformanceManagement.Data;
@@ -9,19 +10,20 @@ using System.Security.Claims;
 
 namespace SalesPerformanceManagement.Controllers
 {
-    // Handles employee request submission, status viewing, and Manager approval or rejection.
     [Authorize]
     public class RequestController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly RequestDecisionProcessor _decisionProcessor;
 
-        public RequestController(ApplicationDbContext context)
+        public RequestController(
+            ApplicationDbContext context,
+            RequestDecisionProcessor decisionProcessor)
         {
             _context = context;
-            RequestSetupService.Initialize(_context);
+            _decisionProcessor = decisionProcessor;
         }
 
-        // Sends users to the correct page based on their role.
         public IActionResult Index()
         {
             if (User.IsInRole("Sales Representative"))
@@ -37,8 +39,8 @@ namespace SalesPerformanceManagement.Controllers
             return Forbid();
         }
 
-        // Sales Representatives can only see their own requests.
         [Authorize(Roles = "Sales Representative")]
+        [HttpGet]
         public IActionResult Mine()
         {
             int? currentUserId = GetCurrentUserId();
@@ -48,42 +50,38 @@ namespace SalesPerformanceManagement.Controllers
                 return Forbid();
             }
 
-            List<RequestListViewModel> requests = (from request in _context.Requests
-                                                   join type in _context.RequestTypes on request.RequestTypeId equals type.RequestTypeId
-                                                   join status in _context.Set<RequestStatus>() on request.StatusId equals status.StatusId
-                                                   join user in _context.Users on request.UserId equals user.UserId
-                                                   where request.UserId == currentUserId.Value
-                                                   orderby request.CreatedDate descending
-                                                   select new RequestListViewModel
-                                                   {
-                                                       RequestId = request.RequestId,
-                                                       UserId = user.UserId,
-                                                       EmployeeName = user.Name,
-                                                       RequestTypeName = type.TypeName,
-                                                       StatusName = status.StatusName,
-                                                       CreatedDate = request.CreatedDate,
-                                                       Description = request.Description
-                                                   }).ToList();
+            List<RequestListViewModel> requests =
+                (from request in _context.Requests
+                 join type in _context.RequestTypes on request.RequestTypeId equals type.RequestTypeId
+                 join status in _context.RequestStatuses on request.StatusId equals status.StatusId
+                 join employee in _context.Users on request.UserId equals employee.UserId
+                 where request.UserId == currentUserId.Value
+                 orderby request.CreatedDate descending
+                 select new RequestListViewModel
+                 {
+                     RequestId = request.RequestId,
+                     UserId = employee.UserId,
+                     EmployeeName = employee.Name,
+                     RequestTypeName = type.TypeName,
+                     StatusName = status.StatusName,
+                     CreatedDate = request.CreatedDate,
+                     Description = request.Description
+                 }).ToList();
 
             return View(requests);
         }
 
-        // Opens the request submission form.
-        [HttpGet]
         [Authorize(Roles = "Sales Representative")]
+        [HttpGet]
         public IActionResult Create()
         {
             LoadRequestTypes();
-
-            CreateRequestViewModel model = new CreateRequestViewModel();
-
-            return View(model);
+            return View(new CreateRequestViewModel());
         }
 
-        // Saves a new request with Pending status.
+        [Authorize(Roles = "Sales Representative")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Sales Representative")]
         public IActionResult Create(CreateRequestViewModel model)
         {
             if (!ModelState.IsValid)
@@ -99,90 +97,93 @@ namespace SalesPerformanceManagement.Controllers
                 return Forbid();
             }
 
-            // Make sure the selected request type exists.
-            RequestType? requestType = (from type in _context.RequestTypes
-                                        where type.RequestTypeId == model.RequestTypeId
-                                        select type).FirstOrDefault();
+            RequestType? selectedType =
+                (from type in _context.RequestTypes
+                 where type.RequestTypeId == model.RequestTypeId
+                 select type).FirstOrDefault();
 
-            if (requestType == null)
+            if (selectedType == null)
             {
                 ModelState.AddModelError("RequestTypeId", "Please select a valid request type.");
                 LoadRequestTypes(model.RequestTypeId);
                 return View(model);
             }
 
-            // Every new request starts as Pending.
-            RequestStatus? pendingStatus = (from status in _context.Set<RequestStatus>()
-                                            where status.StatusName == "Pending"
-                                            select status).FirstOrDefault();
+            RequestStatus? pendingStatus =
+                (from status in _context.RequestStatuses
+                 where status.StatusName == "Pending"
+                 select status).FirstOrDefault();
 
             if (pendingStatus == null)
             {
-                ModelState.AddModelError(string.Empty, "The request status could not be created.");
+                ModelState.AddModelError(string.Empty, "The request status is not configured correctly.");
                 LoadRequestTypes(model.RequestTypeId);
                 return View(model);
             }
 
-            // Attach the request to the currently logged-in Sales Representative.
+            if (string.IsNullOrWhiteSpace(model.Description))
+            {
+                ModelState.AddModelError("Description", "A request description is required.");
+                LoadRequestTypes(model.RequestTypeId);
+                return View(model);
+            }
+
             Request employeeRequest = new Request
             {
                 UserId = currentUserId.Value,
                 RequestTypeId = model.RequestTypeId,
                 StatusId = pendingStatus.StatusId,
                 CreatedDate = DateTime.Now,
-                Description = model.Description
+                Description = model.Description.Trim()
             };
 
             _context.Requests.Add(employeeRequest);
             _context.SaveChanges();
 
             TempData["SuccessMessage"] = "Request submitted successfully and is waiting for Manager approval.";
-
             return RedirectToAction("Mine");
         }
 
-        // Shows all submitted employee requests to Managers.
         [Authorize(Roles = "Manager")]
+        [HttpGet]
         public IActionResult Manage()
         {
-            List<RequestListViewModel> requests = (from request in _context.Requests
-                                                   join type in _context.RequestTypes on request.RequestTypeId equals type.RequestTypeId
-                                                   join status in _context.Set<RequestStatus>() on request.StatusId equals status.StatusId
-                                                   join user in _context.Users on request.UserId equals user.UserId
-                                                   orderby request.CreatedDate descending
-                                                   select new RequestListViewModel
-                                                   {
-                                                       RequestId = request.RequestId,
-                                                       UserId = user.UserId,
-                                                       EmployeeName = user.Name,
-                                                       RequestTypeName = type.TypeName,
-                                                       StatusName = status.StatusName,
-                                                       CreatedDate = request.CreatedDate,
-                                                       Description = request.Description
-                                                   }).ToList();
+            List<RequestListViewModel> requests =
+                (from request in _context.Requests
+                 join type in _context.RequestTypes on request.RequestTypeId equals type.RequestTypeId
+                 join status in _context.RequestStatuses on request.StatusId equals status.StatusId
+                 join employee in _context.Users on request.UserId equals employee.UserId
+                 orderby request.CreatedDate descending
+                 select new RequestListViewModel
+                 {
+                     RequestId = request.RequestId,
+                     UserId = employee.UserId,
+                     EmployeeName = employee.Name,
+                     RequestTypeName = type.TypeName,
+                     StatusName = status.StatusName,
+                     CreatedDate = request.CreatedDate,
+                     Description = request.Description
+                 }).ToList();
 
             return View(requests);
         }
 
-        // Approves a Pending request.
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Manager")]
         public IActionResult Approve(int id)
         {
             return ProcessDecision(id, "Approved");
         }
 
-        // Rejects a Pending request.
+        [Authorize(Roles = "Manager")]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Manager")]
         public IActionResult Reject(int id)
         {
             return ProcessDecision(id, "Rejected");
         }
 
-        // Shared method for approving and rejecting employee requests.
         private IActionResult ProcessDecision(int requestId, string decision)
         {
             int? managerId = GetCurrentUserId();
@@ -192,83 +193,57 @@ namespace SalesPerformanceManagement.Controllers
                 return Forbid();
             }
 
-            Request? employeeRequest = (from request in _context.Requests
-                                        where request.RequestId == requestId
-                                        select request).FirstOrDefault();
+            RequestDecisionOutcome outcome =
+                _decisionProcessor.Process(requestId, managerId.Value, decision);
 
-            if (employeeRequest == null)
+            switch (outcome)
             {
-                return NotFound();
+                case RequestDecisionOutcome.Applied:
+                    TempData["SuccessMessage"] = "Request " + decision.ToLowerInvariant() + " successfully.";
+                    break;
+
+                case RequestDecisionOutcome.NotFound:
+                    return NotFound();
+
+                case RequestDecisionOutcome.AlreadyProcessed:
+                    TempData["ErrorMessage"] = "This request has already been processed.";
+                    break;
+
+                case RequestDecisionOutcome.ConcurrentUpdate:
+                    TempData["ErrorMessage"] = "Another Manager updated this request. Refresh the page to see its current status.";
+                    break;
+
+                case RequestDecisionOutcome.MissingStatus:
+                    TempData["ErrorMessage"] = "Request statuses are not configured correctly.";
+                    break;
+
+                default:
+                    TempData["ErrorMessage"] = "Invalid request decision.";
+                    break;
             }
-
-            // Load the three statuses needed for request processing.
-            RequestStatus? pendingStatus = (from status in _context.Set<RequestStatus>()
-                                            where status.StatusName == "Pending"
-                                            select status).FirstOrDefault();
-
-            RequestStatus? approvedStatus = (from status in _context.Set<RequestStatus>()
-                                             where status.StatusName == "Approved"
-                                             select status).FirstOrDefault();
-
-            RequestStatus? rejectedStatus = (from status in _context.Set<RequestStatus>()
-                                             where status.StatusName == "Rejected"
-                                             select status).FirstOrDefault();
-
-            if (pendingStatus == null || approvedStatus == null || rejectedStatus == null)
-            {
-                TempData["ErrorMessage"] = "Request statuses are not configured correctly.";
-                return RedirectToAction("Manage");
-            }
-
-            // A request can only be processed while it is still Pending.
-            if (employeeRequest.StatusId != pendingStatus.StatusId)
-            {
-                TempData["ErrorMessage"] = "This request has already been processed.";
-                return RedirectToAction("Manage");
-            }
-
-            bool decisionApplied = RequestDecisionService.ApplyDecision(employeeRequest, decision, approvedStatus.StatusId, rejectedStatus.StatusId);
-
-            if (!decisionApplied)
-            {
-                TempData["ErrorMessage"] = "Invalid request decision.";
-                return RedirectToAction("Manage");
-            }
-
-            // Record which Manager made the decision and when.
-            Approval approval = new Approval
-            {
-                RequestId = employeeRequest.RequestId,
-                ManagerId = managerId.Value,
-                Decision = decision,
-                DecisionDate = DateTime.Now
-            };
-
-            _context.Approvals.Add(approval);
-            _context.SaveChanges();
-
-            TempData["SuccessMessage"] = "Request " + decision.ToLower() + " successfully.";
 
             return RedirectToAction("Manage");
         }
 
-        // Loads the available request types for the form dropdown.
         private void LoadRequestTypes(int? selectedRequestTypeId = null)
         {
-            List<RequestType> requestTypes = (from type in _context.RequestTypes
-                                              orderby type.TypeName
-                                              select type).ToList();
+            List<RequestType> requestTypes =
+                (from type in _context.RequestTypes
+                 orderby type.TypeName
+                 select type).ToList();
 
-            ViewBag.RequestTypes = new SelectList(requestTypes, "RequestTypeId", "TypeName", selectedRequestTypeId);
+            ViewBag.RequestTypes = new SelectList(
+                requestTypes,
+                "RequestTypeId",
+                "TypeName",
+                selectedRequestTypeId);
         }
 
-        // Retrieves the logged-in user's ID from the authentication claims.
         private int? GetCurrentUserId()
         {
             string? userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int userId;
 
-            if (!int.TryParse(userIdValue, out userId))
+            if (!int.TryParse(userIdValue, out int userId))
             {
                 return null;
             }

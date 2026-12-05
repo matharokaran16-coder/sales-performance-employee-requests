@@ -1,0 +1,562 @@
+﻿
+@using System.Globalization
+@model SalesPerformanceManagement.ViewComponents.DashboardOverviewViewModel
+
+@{
+    string roleName = Model.IsHrManager ? "HR Manager" : Model.IsManager ? "Manager" : Model.IsSalesRep ? "Sales Representative" : "Employee";
+    decimal completionProgress = Math.Max(0, Math.Min(100, Model.CompletionPercentage));
+    string completionStyle = "width: " + completionProgress.ToString("0.##", CultureInfo.InvariantCulture) + "%;";
+}
+
+<div class="dashboard-home">
+
+    @if (!Model.IsAuthenticated)
+    {
+        <section class="dashboard-hero">
+            <div class="dashboard-hero-content">
+                <span class="dashboard-eyebrow">SALES & EMPLOYEE OPERATIONS</span>
+                <h1>One workspace. Better operations.</h1>
+                <p>Manage sales performance, employee targets and workplace requests through one secure platform.</p>
+
+                <div class="dashboard-hero-actions">
+                    <a class="btn btn-light" asp-controller="Account" asp-action="Login">Employee Sign In</a>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="dashboard-hero">
+            <div class="dashboard-hero-content">
+                <span class="dashboard-eyebrow">@roleName.ToUpperInvariant() WORKSPACE</span>
+                <h1>Welcome back, @Model.DisplayName</h1>
+
+                @if (Model.IsHrManager)
+                {
+                    <p>Manage your people, maintain employee records and keep your organization running smoothly.</p>
+                }
+                else if (Model.IsManager)
+                {
+                    <p>Your team's sales, targets and employee requests, all in one place.</p>
+                }
+                else if (Model.IsSalesRep)
+                {
+                    <p>Keep track of your sales progress, assigned targets and workplace requests.</p>
+                }
+                else
+                {
+                    <p>Your secure employee operations workspace.</p>
+                }
+
+                <div class="dashboard-hero-meta">
+                    <span class="dashboard-hero-dot"></span>
+                    <span>@DateTime.Today.ToString("dddd, MMMM d, yyyy")</span>
+                    <span class="dashboard-hero-separator"></span>
+                    <span>Operations overview</span>
+                </div>
+            </div>
+        </section>
+
+        @if (Model.IsHrManager)
+        {
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Organization overview</h2>
+                    <p>Employee account and department information.</p>
+                </div>
+
+                <a class="btn btn-primary" asp-controller="UserManagement" asp-action="Create">+ Create Employee</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-blue">01</span>
+                        <div class="stat-label">Total Accounts</div>
+                        <div class="stat-value">@Model.TotalEmployees</div>
+                        <div class="stat-description">Registered employee accounts</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-green">02</span>
+                        <div class="stat-label">Active Accounts</div>
+                        <div class="stat-value">@Model.ActiveEmployees</div>
+                        <div class="stat-description">Accounts currently enabled</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-slate">03</span>
+                        <div class="stat-label">Inactive Accounts</div>
+                        <div class="stat-value">@Model.InactiveEmployees</div>
+                        <div class="stat-description">Deactivated employee accounts</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-violet">04</span>
+                        <div class="stat-label">Departments</div>
+                        <div class="stat-value">@Model.TotalDepartments</div>
+                        <div class="stat-description">Departments in the system</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Employee directory</h2>
+                    <p>A quick overview of registered employees.</p>
+                </div>
+
+                <a class="btn btn-outline-primary" asp-controller="UserManagement" asp-action="Index">View All Employees</a>
+            </div>
+
+            <div class="card dashboard-data-card mb-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Role</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Employees.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">No employee accounts are available.</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var employee in Model.Employees)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">@employee.Name</div>
+                                            <small class="text-muted">@employee.Email</small>
+                                        </td>
+                                        <td><span class="badge bg-primary">@employee.RoleName</span></td>
+                                        <td>@employee.DepartmentName</td>
+                                        <td>
+                                            @if (employee.IsActive)
+                                            {
+                                                <span class="badge bg-success">Active</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Inactive</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else if (Model.IsManager)
+        {
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>Team performance</h2>
+                    <p>Current sales activity across your active Sales Representatives.</p>
+                </div>
+
+                <a class="btn btn-primary" asp-controller="Performance" asp-action="Team">Full Performance Report</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-blue">01</span>
+                        <div class="stat-label">Total Team Sales</div>
+                        <div class="stat-value">@Model.TotalSales.ToString("N0")</div>
+                        <div class="stat-description">Sales in active target periods</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-violet">02</span>
+                        <div class="stat-label">Combined Target</div>
+                        <div class="stat-value">@Model.TotalTarget.ToString("N0")</div>
+                        <div class="stat-description">Current assigned target total</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-green">03</span>
+                        <div class="stat-label">Active Sales Reps</div>
+                        <div class="stat-value">@Model.ActiveEmployees</div>
+                        <div class="stat-description">Active team members</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-amber">04</span>
+                        <div class="stat-label">Pending Requests</div>
+                        <div class="stat-value">@Model.PendingRequestCount</div>
+                        <div class="stat-description">Awaiting Manager decision</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-xl-7">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Target achievement</h3>
+                                    <p>Overall team sales compared with active targets.</p>
+                                </div>
+                                <span class="dashboard-metric-pill">@Model.CompletionPercentage.ToString("N2")%</span>
+                            </div>
+
+                            <div class="dashboard-progress-label">
+                                <span>Team sales</span>
+                                <strong>@Model.TotalSales.ToString("N0") / @Model.TotalTarget.ToString("N0")</strong>
+                            </div>
+
+                            <div class="progress" style="height: 16px;">
+                                <div class="progress-bar" role="progressbar" style="@completionStyle" aria-label="Team target achievement" aria-valuenow="@completionProgress" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+
+                            <div class="dashboard-insight-row">
+                                <div>
+                                    <span>Average productivity</span>
+                                    <strong>@Model.AverageProductivity.ToString("N2") / 100</strong>
+                                </div>
+                                <div>
+                                    <span>Target completion</span>
+                                    <strong>@Model.CompletionPercentage.ToString("N2")%</strong>
+                                </div>
+                            </div>
+
+                            @if (Model.TotalTarget <= 0)
+                            {
+                                <p class="text-muted small mt-3 mb-0">No active targets are currently assigned.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-5">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Quick actions</h3>
+                                    <p>Frequently used Manager tools.</p>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-action-list">
+                                <a asp-controller="SalesTarget" asp-action="Create">
+                                    <span>Create a sales target</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                                <a asp-controller="Request" asp-action="Manage">
+                                    <span>Review employee requests</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                                <a asp-controller="UserManagement" asp-action="Index">
+                                    <span>Search employee directory</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-7">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4 pb-3">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Team leaderboard</h3>
+                                    <p>Sales Representatives ranked by target completion.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Sales</th>
+                                        <th>Completion</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.TeamReports.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-muted">No team reports available.</td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var employee in Model.TeamReports)
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@employee.EmployeeName</td>
+                                                <td>@employee.TotalSales.ToString("N0")</td>
+                                                <td>@employee.TargetCompletionPercentage.ToString("N2")%</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-5">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4 pb-3">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Pending approvals</h3>
+                                    <p>Employee requests requiring your attention.</p>
+                                </div>
+                                <a asp-controller="Request" asp-action="Manage">View All</a>
+                            </div>
+
+                            @if (Model.Requests.Count == 0)
+                            {
+                                <div class="dashboard-empty">No pending requests right now.</div>
+                            }
+                            else
+                            {
+                                @foreach (var request in Model.Requests)
+                                {
+                                    <div class="dashboard-activity">
+                                        <div>
+                                            <strong>@request.EmployeeName</strong>
+                                            <span>@request.RequestType</span>
+                                        </div>
+                                        <span class="badge bg-warning">@request.Status</span>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (Model.IsSalesRep)
+        {
+            <div class="dashboard-section-heading">
+                <div>
+                    <h2>My performance</h2>
+                    <p>Your sales activity and progress against active targets.</p>
+                </div>
+
+                <a class="btn btn-primary" asp-controller="SalesEntry" asp-action="Create">+ Record Sale</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-blue">01</span>
+                        <div class="stat-label">Total Sales</div>
+                        <div class="stat-value">@Model.TotalSales.ToString("N0")</div>
+                        <div class="stat-description">During active target period</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-violet">02</span>
+                        <div class="stat-label">Assigned Target</div>
+                        <div class="stat-value">@Model.TotalTarget.ToString("N0")</div>
+                        <div class="stat-description">@Model.ActiveTargetCount active target(s)</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-green">03</span>
+                        <div class="stat-label">Target Completion</div>
+                        <div class="stat-value">@Model.CompletionPercentage.ToString("N2")%</div>
+                        <div class="stat-description">Current target achievement</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+                    <div class="stat-card dashboard-kpi">
+                        <span class="dashboard-kpi-icon icon-amber">04</span>
+                        <div class="stat-label">Pending Requests</div>
+                        <div class="stat-value">@Model.PendingRequestCount</div>
+                        <div class="stat-description">Awaiting a Manager decision</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-xl-7">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Sales target progress</h3>
+                                    <p>How close you are to reaching your active target.</p>
+                                </div>
+                                <span class="dashboard-metric-pill">@Model.CompletionPercentage.ToString("N2")%</span>
+                            </div>
+
+                            <div class="dashboard-progress-label">
+                                <span>Progress toward target</span>
+                                <strong>@Model.TotalSales.ToString("N0") / @Model.TotalTarget.ToString("N0")</strong>
+                            </div>
+
+                            <div class="progress" style="height: 16px;">
+                                <div class="progress-bar" role="progressbar" style="@completionStyle" aria-label="Personal target achievement" aria-valuenow="@completionProgress" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+
+                            <div class="dashboard-insight-row">
+                                <div>
+                                    <span>Productivity score</span>
+                                    <strong>@Model.ProductivityScore.ToString("N2") / 100</strong>
+                                </div>
+                                <div>
+                                    <span>Active targets</span>
+                                    <strong>@Model.ActiveTargetCount</strong>
+                                </div>
+                            </div>
+
+                            <a asp-controller="Performance" asp-action="Mine" class="btn btn-outline-primary mt-4">View Detailed Performance</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-5">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Quick actions</h3>
+                                    <p>Your frequently used tools.</p>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-action-list">
+                                <a asp-controller="SalesEntry" asp-action="Create">
+                                    <span>Record a new sale</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                                <a asp-controller="Performance" asp-action="Mine">
+                                    <span>View assigned targets</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                                <a asp-controller="Request" asp-action="Create">
+                                    <span>Submit an employee request</span>
+                                    <span aria-hidden="true">›</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-7">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4 pb-3">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>Recent sales entries</h3>
+                                    <p>Your five most recent recorded sales.</p>
+                                </div>
+                                <a asp-controller="SalesEntry" asp-action="Index">View All</a>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.SalesEntries.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-muted">No sales have been recorded yet.</td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var sale in Model.SalesEntries)
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@sale.ProductType</td>
+                                                <td>@sale.Quantity</td>
+                                                <td>@sale.SaleDate.ToString("MMM dd, yyyy")</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-5">
+                    <div class="card dashboard-data-card h-100">
+                        <div class="card-body p-4 pb-3">
+                            <div class="dashboard-card-heading">
+                                <div>
+                                    <h3>My requests</h3>
+                                    <p>Your most recent request statuses.</p>
+                                </div>
+                                <a asp-controller="Request" asp-action="Mine">View All</a>
+                            </div>
+
+                            @if (Model.Requests.Count == 0)
+                            {
+                                <div class="dashboard-empty">You have not submitted any requests.</div>
+                            }
+                            else
+                            {
+                                @foreach (var request in Model.Requests)
+                                {
+                                    string statusClass = request.Status == "Approved" ? "bg-success" : request.Status == "Rejected" ? "bg-danger" : "bg-warning";
+
+                                    <div class="dashboard-activity">
+                                        <div>
+                                            <strong>@request.RequestType</strong>
+                                            <span>@request.CreatedDate.ToString("MMM dd, yyyy")</span>
+                                        </div>
+                                        <span class="badge @statusClass">@request.Status</span>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info mt-4">No dashboard is configured for your account role.</div>
+        }
+    }
+</div>

@@ -1,86 +1,98 @@
-﻿@model List<SalesPerformanceManagement.Models.SalesEntry>
+﻿
+@model List<SalesPerformanceManagement.Models.SalesEntry>
 
 @{
     ViewData["Title"] = "Sales Entries";
+    int totalQuantity = 0;
+
+    foreach (var entry in Model)
+    {
+        totalQuantity += entry.Quantity;
+    }
 }
 
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="workspace-page">
+    <div class="workspace-heading">
         <div>
-            <h2>Sales Entries</h2>
-            <p class="text-muted">
-                View and manage your recorded sales.
-            </p>
+            <span class="workspace-eyebrow">MY SALES WORKSPACE</span>
+            <h1>Sales Entries</h1>
+            <p>Record, manage and review your personal sales activity.</p>
         </div>
-
-        <a asp-controller="SalesEntry"
-           asp-action="Create"
-           class="btn btn-primary"
-           data-testid="add-sales-entry">
-            Add Sales Entry
-        </a>
+        <a asp-controller="SalesEntry" asp-action="Create" class="btn btn-primary">+ Record New Sale</a>
     </div>
 
     @if (TempData["SuccessMessage"] != null)
     {
-        <div class="alert alert-success">
-            @TempData["SuccessMessage"]
-        </div>
+        <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
     }
 
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-info">
-            No sales entries have been recorded yet.
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="stat-card">
+                <span class="stat-label">Recorded Entries</span>
+                <div class="stat-value">@Model.Count</div>
+                <div class="stat-description">Sales records available in your account</div>
+            </div>
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
+        <div class="col-md-6">
+            <div class="stat-card">
+                <span class="stat-label">Total Quantity</span>
+                <div class="stat-value">@totalQuantity.ToString("N0")</div>
+                <div class="stat-description">Combined units across the displayed records</div>
+            </div>
+        </div>
+    </div>
 
-                <thead>
-                    <tr>
-                        <th>Product Type</th>
-                        <th>Quantity</th>
-                        <th>Sale Date</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+    <section class="card">
+        <div class="card-header d-flex justify-content-between align-items-center gap-3">
+            <div>
+                <h2 class="h5 mb-1">Sales History</h2>
+                <p class="small text-muted mb-0">Your recorded sales transactions</p>
+            </div>
+            <span class="badge bg-primary">@Model.Count entries</span>
+        </div>
 
-                <tbody>
-
-                    @foreach (var entry in Model)
-                    {
+        @if (Model.Count == 0)
+        {
+            <div class="empty-state">
+                <span class="empty-state-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3v18h18"></path>
+                        <path d="m7 15 4-4 3 2 5-6"></path>
+                    </svg>
+                </span>
+                <h3>No sales entries yet</h3>
+                <p>Record your first sale to start building your performance history.</p>
+                <a asp-controller="SalesEntry" asp-action="Create" class="btn btn-primary">Record First Sale</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
                         <tr>
-                            <td>
-                                @entry.ProductType
-                            </td>
-
-                            <td>
-                                @entry.Quantity
-                            </td>
-
-                            <td>
-                                @entry.SaleDate.ToString("yyyy-MM-dd")
-                            </td>
-
-                            <td>
-                                <a asp-controller="SalesEntry"
-                                   asp-action="Edit"
-                                   asp-route-id="@entry.SalesEntryId"
-                                   class="btn btn-sm btn-outline-primary"
-                                   data-testid="edit-sales-entry">
-                                    Edit
-                                </a>
-                            </td>
+                            <th scope="col">Product</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Sale Date</th>
+                            <th scope="col" class="text-end">Action</th>
                         </tr>
-                    }
-
-                </tbody>
-            </table>
-        </div>
-    }
-
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model)
+                        {
+                            <tr>
+                                <td><strong>@entry.ProductType</strong></td>
+                                <td><span class="badge bg-primary">@entry.Quantity.ToString("N0") units</span></td>
+                                <td>@entry.SaleDate.ToString("MMM dd, yyyy")</td>
+                                <td class="text-end">
+                                    <a asp-controller="SalesEntry" asp-action="Edit" asp-route-id="@entry.SalesEntryId" class="btn btn-sm btn-outline-primary">Edit Entry</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 </div>
