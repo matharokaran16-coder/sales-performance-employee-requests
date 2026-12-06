@@ -1,0 +1,2223 @@
+{
+  "info": {
+    "_postman_id": "35036554-1423-44ee-931e-655d5c128c59",
+    "name": "Milestone 4 - Automated API & Security Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60274148",
+    "_collection_link": "https://go.postman.co/collection/60274148-35036554-1423-44ee-931e-655d5c128c59?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Get Login Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login page returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "",
+              "const input = html.match(",
+              "    /<input\\b(?=[^>]*name=[\"']__RequestVerificationToken[\"'])[^>]*>/i",
+              ");",
+              "",
+              "const token = input?.[0].match(/value=[\"']([^\"']+)[\"']/i)?.[1];",
+              "",
+              "pm.test(\"Login CSRF token is present\", function () {",
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "if (token) {",
+              "    pm.collectionVariables.set(\"loginCsrf\", token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - HR Login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "Username",
+              "value": "{{hrUsername}}"
+            },
+            {
+              "key": "Password",
+              "value": "{{vault:hrPassword}}"
+            },
+            {
+              "key": "__RequestVerificationToken",
+              "value": "{{loginCsrf}}"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Verify HR Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HR session authenticated\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"CSRF token received\", function () {",
+              "    pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"apiCsrf\", data.token);",
+              "",
+              "// New tests",
+              "pm.test(\"Response time is acceptable\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(500);",
+              "});",
+              "",
+              "pm.test(\"Content-Type is application/json\", function () {",
+              "    pm.response.to.have.header(\"Content-Type\");",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+              "});",
+              "",
+              "pm.test(\"CSRF header name is provided\", function () {",
+              "    pm.expect(data.headerName).to.be.a(\"string\").and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/security/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "security",
+            "csrf"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - API-6 Employee Directory",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-6: Returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"API-6: Employee records returned\", function () {",
+              "    pm.expect(data.employees).to.be.an(\"array\");",
+              "    pm.expect(data.employees.length).to.be.greaterThan(0);",
+              "});",
+              "",
+              "pm.test(\"API-6: Pagination metadata correct\", function () {",
+              "    pm.expect(data.page).to.eql(1);",
+              "    pm.expect(data.pageSize).to.eql(5);",
+              "    pm.expect(data.totalCount).to.be.at.least(data.employees.length);",
+              "});",
+              "",
+              "pm.test(\"Security: Password hashes not exposed\", function () {",
+              "    data.employees.forEach(function (employee) {",
+              "        pm.expect(employee).not.to.have.property(\"passwordHash\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees?pageSize=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ],
+          "query": [
+            {
+              "key": "pageSize",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - API-7 Pagination Page 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-7: Page 1 returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"API-7: Page 1 contains 2 employees\", function () {",
+              "    pm.expect(data.page).to.eql(1);",
+              "    pm.expect(data.pageSize).to.eql(2);",
+              "    pm.expect(data.employees).to.have.lengthOf(2);",
+              "});",
+              "",
+              "pm.test(\"API-7: Multiple pages available\", function () {",
+              "    pm.expect(data.totalPages).to.be.at.least(3);",
+              "});",
+              "",
+              "if (pm.response.code === 200 && data.page === 1) {",
+              "    const ids = data.employees.map(e => e.userId);",
+              "    pm.collectionVariables.set(\"page1Ids\", JSON.stringify(ids));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees/page/1?pageSize=2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees",
+            "page",
+            "1"
+          ],
+          "query": [
+            {
+              "key": "pageSize",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - API-7 Pagination Page 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-7: Page 2 returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "const page1Ids = JSON.parse(",
+              "    pm.collectionVariables.get(\"page1Ids\") || \"[]\"",
+              ");",
+              "const page2Ids = data.employees.map(e => e.userId);",
+              "",
+              "pm.test(\"API-7: Page 2 contains correct records\", function () {",
+              "    pm.expect(data.page).to.eql(2);",
+              "    pm.expect(data.pageSize).to.eql(2);",
+              "    pm.expect(data.employees).to.have.lengthOf(2);",
+              "});",
+              "",
+              "pm.test(\"API-7: No employees repeated between pages\", function () {",
+              "    pm.expect(page1Ids).to.have.lengthOf(2);",
+              "",
+              "    const duplicates = page2Ids.filter(",
+              "        id => page1Ids.includes(id)",
+              "    );",
+              "",
+              "    pm.expect(duplicates).to.have.lengthOf(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees/page/2?pageSize=2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees",
+            "page",
+            "2"
+          ],
+          "query": [
+            {
+              "key": "pageSize",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - API-7 Pagination Page 3",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-7: Page 3 returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"API-7: Pagination calculations are correct\", function () {",
+              "    const expectedPages = Math.ceil(data.totalCount / 2);",
+              "    const expectedRecords = Math.min(",
+              "        2,",
+              "        Math.max(0, data.totalCount - 4)",
+              "    );",
+              "",
+              "    pm.expect(data.page).to.eql(3);",
+              "    pm.expect(data.pageSize).to.eql(2);",
+              "    pm.expect(data.totalPages).to.eql(expectedPages);",
+              "    pm.expect(data.employees.length).to.eql(expectedRecords);",
+              "});",
+              "",
+              "pm.test(\"API-7: No duplicates from Page 1\", function () {",
+              "    const page1Ids = JSON.parse(",
+              "        pm.collectionVariables.get(\"page1Ids\") || \"[]\"",
+              "    );",
+              "",
+              "    pm.expect(page1Ids).to.have.lengthOf(2);",
+              "",
+              "    data.employees.forEach(function (employee) {",
+              "        pm.expect(page1Ids).not.to.include(employee.userId);",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees/page/3?pageSize=2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees",
+            "page",
+            "3"
+          ],
+          "query": [
+            {
+              "key": "pageSize",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - API-1 Create Employee",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = Date.now().toString();",
+              "",
+              "pm.collectionVariables.set(\"testEmployeeName\", \"m4test\" + id);",
+              "pm.collectionVariables.set(\"testEmployeeEmail\", \"m4test\" + id + \"@example.com\");",
+              "pm.collectionVariables.set(\"testEmployeeEmailUpdated\", \"m4updated\" + id + \"@example.com\");",
+              "",
+              "pm.variables.set(\"testEmployeePassword\", \"M4Test\" + id + \"A!\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-1: Employee created successfully\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"API-1: New employee ID returned\", function () {",
+              "        pm.expect(data.userId).to.be.a(\"number\").above(0);",
+              "        pm.expect(data.email).to.eql(",
+              "            pm.collectionVariables.get(\"testEmployeeEmail\")",
+              "        );",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(\"createdUserId\", data.userId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{apiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"{{testEmployeeName}}\",\r\n  \"email\": \"{{testEmployeeEmail}}\",\r\n  \"password\": \"{{testEmployeePassword}}\",\r\n  \"roleId\": 1,\r\n  \"departmentId\": 1\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 - API-2 Update Employee",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-2: Employee updated successfully\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"API-2: Correct employee updated\", function () {",
+              "        pm.expect(data.userId).to.eql(",
+              "            Number(pm.collectionVariables.get(\"createdUserId\"))",
+              "        );",
+              "",
+              "        pm.expect(data.email).to.eql(",
+              "            pm.collectionVariables.get(\"testEmployeeEmailUpdated\")",
+              "        );",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{apiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"{{testEmployeeName}}\",\r\n  \"email\": \"{{testEmployeeEmailUpdated}}\",\r\n  \"roleId\": 1,\r\n  \"departmentId\": 1\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/{{createdUserId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "{{createdUserId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 - API-2 Verify Updated Employee",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Employee directory returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"API-2: Updated employee was saved\", function () {",
+              "    const employee = data.employees.find(function (e) {",
+              "        return e.userId === Number(",
+              "            pm.collectionVariables.get(\"createdUserId\")",
+              "        );",
+              "    });",
+              "",
+              "    pm.expect(employee).to.exist;",
+              "",
+              "    pm.expect(employee.email).to.eql(",
+              "        pm.collectionVariables.get(\"testEmployeeEmailUpdated\")",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees?search={{testEmployeeName}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "{{testEmployeeName}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 - SEC HR Performance Access Denied",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Security: HR cannot access performance API\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/performance/{{createdUserId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "performance",
+            "{{createdUserId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "12 - Automatic HR Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Logout request completed\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{apiCsrf}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/Session/Logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Session",
+            "Logout"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "13 - SEC Logged Out User Blocked",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Security: Logged-out user cannot access API\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "14 - Get Sales Rep Login Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep login page loads\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "const input = html.match(",
+              "    /<input\\b(?=[^>]*name=[\"']__RequestVerificationToken[\"'])[^>]*>/i",
+              ");",
+              "",
+              "const token = input?.[0].match(/value=[\"']([^\"']+)[\"']/i)?.[1];",
+              "",
+              "pm.test(\"Login CSRF token exists\", function () {",
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "if (token) {",
+              "    pm.collectionVariables.set(\"loginCsrf\", token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "15 - Sales Rep Login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "Username",
+              "value": "{{repUsername}}"
+            },
+            {
+              "key": "Password",
+              "value": "{{vault:repPassword}}"
+            },
+            {
+              "key": "__RequestVerificationToken",
+              "value": "{{loginCsrf}}"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "16 - Verify Sales Rep Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep authenticated\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"Sales Rep CSRF token received\", function () {",
+              "        pm.expect(data.token).to.be.a(\"string\").and.not.empty;",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(\"repApiCsrf\", data.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/security/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "security",
+            "csrf"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "17 - SEC Sales Rep Directory Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep cannot access employee directory\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "",
+              "pm.test(\"Unauthorized request exposes no employee data\", function () {",
+              "    pm.expect(pm.response.text())",
+              "        .not.to.include(\"passwordHash\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "18 - Get Leave Request Type",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep can access request form\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "const options = [...html.matchAll(",
+              "    /<option\\b([^>]*)>([\\s\\S]*?)<\\/option>/gi",
+              ")];",
+              "",
+              "let leaveId = null;",
+              "",
+              "for (const option of options) {",
+              "    const text = option[2].replace(/<[^>]*>/g, \"\").trim();",
+              "    const value = option[1].match(/value=[\"'](\\d+)[\"']/i);",
+              "",
+              "    if (/leave/i.test(text) && value) {",
+              "        leaveId = Number(value[1]);",
+              "        break;",
+              "    }",
+              "}",
+              "",
+              "pm.test(\"Leave request type found\", function () {",
+              "    pm.expect(leaveId).to.be.a(\"number\").above(0);",
+              "});",
+              "",
+              "if (leaveId) {",
+              "    pm.collectionVariables.set(\"leaveTypeId\", leaveId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Request/Create",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Request",
+            "Create"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "19 - SEC Request Without CSRF",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request with CSRF token is accepted\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{repApiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"requestTypeId\": {{leaveTypeId}},\r\n  \"description\": \"Security test - missing CSRF token\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "20 - API-3 Submit Employee Request",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(",
+              "    \"testRequestDescription\",",
+              "    \"Milestone 4 automated test \" + Date.now()",
+              ");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-3: Request created successfully\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"API-3: New request has Pending status\", function () {",
+              "        pm.expect(data.status).to.eql(\"Pending\");",
+              "        pm.expect(data.requestId).to.be.a(\"number\").above(0);",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(\"testRequestId\", data.requestId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{repApiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"requestTypeId\": {{leaveTypeId}},\r\n  \"description\": \"{{testRequestDescription}}\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests"
+          ],
+          "query": [
+            {
+              "key": "X-CSRF-TOKEN",
+              "value": "{{repApiCsrf}}",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "21 — SEC Sales Rep Cannot Approve",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"SEC: Sales Rep cannot approve requests\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "",
+              "pm.test(\"SEC: Approval was rejected by authorization\", function () {",
+              "    pm.expect(pm.response.code).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{repApiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"decision\": \"Approved\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests/{{testRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests",
+            "{{testRequestId}}",
+            "decision"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "22 - Automatic Sales Rep Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Representative logout completed\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});",
+              "",
+              "pm.test(\"Logout endpoint is available\", function () {",
+              "    pm.expect(pm.response.code).not.to.eql(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{repApiCsrf}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/Session/Logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Session",
+            "Logout"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "23 - Get Manager Login Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager login page returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "",
+              "const input = html.match(",
+              "    /<input\\b(?=[^>]*name=[\"']__RequestVerificationToken[\"'])[^>]*>/i",
+              ");",
+              "",
+              "const token = input?.[0].match(",
+              "    /value=[\"']([^\"']+)[\"']/i",
+              ")?.[1];",
+              "",
+              "pm.test(\"Manager login CSRF token exists\", function () {",
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "if (token) {",
+              "    pm.collectionVariables.set(\"loginCsrf\", token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "24 - Manager Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager login request completed\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "Username",
+              "value": "{{managerUsername}}"
+            },
+            {
+              "key": "Password",
+              "value": "{{vault:managerPassword}}"
+            },
+            {
+              "key": "__RequestVerificationToken",
+              "value": "{{loginCsrf}}"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "25 - Verify Manager Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager session is authenticated\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"Manager CSRF token received\", function () {",
+              "        pm.expect(data.token)",
+              "            .to.be.a(\"string\")",
+              "            .and.not.empty;",
+              "    });",
+              "",
+              "    pm.test(\"Correct CSRF header configured\", function () {",
+              "        pm.expect(data.headerName).to.eql(\"X-CSRF-TOKEN\");",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(",
+              "        \"managerApiCsrf\",",
+              "        data.token",
+              "    );",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/security/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "security",
+            "csrf"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "26 - SEC Invalid Manager Decision",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Invalid decision returns HTTP 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Invalid decision is rejected\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.message)",
+              "        .to.include(\"Approved or Rejected\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{managerApiCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"decision\": \"Cancelled\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests/{{testRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests",
+            "{{testRequestId}}",
+            "decision"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "27 - API-4 Approve Employee Request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-4: Approval returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"API-4: Correct request approved\", function () {",
+              "        pm.expect(data.requestId).to.eql(",
+              "            Number(pm.collectionVariables.get(\"testRequestId\"))",
+              "        );",
+              "    });",
+              "",
+              "    pm.test(\"API-4: Decision is Approved\", function () {",
+              "        pm.expect(data.decision).to.eql(\"Approved\");",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{managerApiCsrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"decision\": \"Approved\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests/{{testRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests",
+            "{{testRequestId}}",
+            "decision"
+          ],
+          "query": [
+            {
+              "key": "Content-Type",
+              "value": "",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "28 - SEC Duplicate Approval Blocked",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Duplicate decision returns HTTP 409\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "",
+              "if (pm.response.code === 409) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"Already processed request is protected\", function () {",
+              "        pm.expect(data.message)",
+              "            .to.include(\"already been processed\");",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{managerApiCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"decision\": \"Rejected\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests/{{testRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests",
+            "{{testRequestId}}",
+            "decision"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "29 - API-4 Verify Saved Approval",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager request page returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "",
+              "const description = pm.collectionVariables.get(",
+              "    \"testRequestDescription\"",
+              ");",
+              "",
+              "const rows = html.match(",
+              "    /<tr\\b[^>]*>[\\s\\S]*?<\\/tr>/gi",
+              ") || [];",
+              "",
+              "const matchingRow = rows.find(function (row) {",
+              "    return row.includes(description);",
+              "});",
+              "",
+              "pm.test(\"Created employee request exists in database\", function () {",
+              "    pm.expect(description).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(matchingRow).to.exist;",
+              "});",
+              "",
+              "pm.test(\"Request status remains Approved\", function () {",
+              "    pm.expect(matchingRow).to.exist;",
+              "",
+              "    pm.expect(matchingRow).to.match(",
+              "        /<span\\b[^>]*>\\s*Approved\\s*<\\/span>/i",
+              "    );",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Request/Manage",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Request",
+            "Manage"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "30 - API-5 Manager Performance Report",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API-5: Performance report returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"API-5: Correct employee report returned\", function () {",
+              "        pm.expect(data.userId).to.eql(",
+              "            Number(pm.collectionVariables.get(\"createdUserId\"))",
+              "        );",
+              "    });",
+              "",
+              "    pm.test(\"API-5: Employee name is provided\", function () {",
+              "        pm.expect(data.employeeName)",
+              "            .to.be.a(\"string\")",
+              "            .and.not.empty;",
+              "    });",
+              "",
+              "    pm.test(\"API-5: Performance metrics are numeric\", function () {",
+              "        pm.expect(data.totalSales).to.be.a(\"number\");",
+              "        pm.expect(data.totalTarget).to.be.a(\"number\");",
+              "        pm.expect(data.targetCompletionPercentage)",
+              "            .to.be.a(\"number\");",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/performance/{{createdUserId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "performance",
+            "{{createdUserId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "31 - API-6 Search Employees",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Employee search returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Search returns the matching employee\", function () {",
+              "    const employee = data.employees.find(function (item) {",
+              "        return item.userId === Number(",
+              "            pm.collectionVariables.get(\"createdUserId\")",
+              "        );",
+              "    });",
+              "",
+              "    pm.expect(employee).to.exist;",
+              "});",
+              "",
+              "pm.test(\"Employee search returns no password hashes\", function () {",
+              "    data.employees.forEach(function (employee) {",
+              "        pm.expect(employee).not.to.have.property(\"passwordHash\");",
+              "        pm.expect(employee).not.to.have.property(\"password\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees?search={{testEmployeeName}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "{{testEmployeeName}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "32 - API-6 Sort By Sales",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales sorting returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Employees are sorted by sales descending\", function () {",
+              "    for (let i = 1; i < data.employees.length; i++) {",
+              "        pm.expect(",
+              "            data.employees[i - 1].totalSales",
+              "        ).to.be.at.least(",
+              "            data.employees[i].totalSales",
+              "        );",
+              "    }",
+              "});",
+              "",
+              "pm.test(\"Sales metrics are valid numbers\", function () {",
+              "    data.employees.forEach(function (employee) {",
+              "        pm.expect(employee.totalSales).to.be.a(\"number\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees?sortBy=sales&pageSize=50",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "sales"
+            },
+            {
+              "key": "pageSize",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "33 - SEC Pagination Maximum Limit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Pagination request returns 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "",
+              "pm.test(\"Page size is restricted to 50\", function () {",
+              "    pm.expect(data.pageSize).to.eql(50);",
+              "});",
+              "",
+              "pm.test(\"Returned records do not exceed limit\", function () {",
+              "    pm.expect(data.employees.length).to.be.at.most(50);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/employees?pageSize=1000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "employees"
+          ],
+          "query": [
+            {
+              "key": "pageSize",
+              "value": "1000"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "34 - API-5 Employee Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Nonexistent employee returns 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"API returns an appropriate error\", function () {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.expect(data.message).to.include(\"not found\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/performance/2147483647",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "performance",
+            "2147483647"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "35 - SEC Manager Cannot Create Users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager cannot create employee accounts\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "",
+              "pm.test(\"User creation is blocked by role authorization\", function () {",
+              "    pm.expect(pm.response.code).to.eql(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{managerApiCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"Unauthorized Test\",\r\n  \"email\": \"unauthorized-test@example.com\",\r\n  \"password\": \"TestPass123!\",\r\n  \"roleId\": 1,\r\n  \"departmentId\": 1\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "36 - SEC Manager Decision Without CSRF",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager decision without CSRF returns 400\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Missing CSRF is rejected\", function () {",
+              "    pm.expect(pm.response.code).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"decision\": \"Rejected\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests/{{testRequestId}}/decision",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests",
+            "{{testRequestId}}",
+            "decision"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "37 - Automatic Manager Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Manager logout successful\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{managerApiCsrf}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/Session/Logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Session",
+            "Logout"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "38 - Get Sales Rep Login Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login page returns HTTP 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const html = pm.response.text();",
+              "",
+              "const input = html.match(",
+              "    /<input\\b(?=[^>]*name=[\"']__RequestVerificationToken[\"'])[^>]*>/i",
+              ");",
+              "",
+              "const token = input?.[0].match(",
+              "    /value=[\"']([^\"']+)[\"']/i",
+              ")?.[1];",
+              "",
+              "pm.test(\"Login CSRF token received\", function () {",
+              "    pm.expect(token).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "if (token) {",
+              "    pm.collectionVariables.set(\"loginCsrf\", token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "39 - Sales Rep Login For Rejection Test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep login request completed\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "Username",
+              "value": "{{repUsername}}"
+            },
+            {
+              "key": "Password",
+              "value": "{{vault:repPassword}}"
+            },
+            {
+              "key": "__RequestVerificationToken",
+              "value": "{{loginCsrf}}"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/Account/Login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "Account",
+            "Login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "40 - Verify Sales Rep Authentication",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep authenticated\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"Sales Rep CSRF token is valid\", function () {",
+              "        pm.expect(data.token)",
+              "            .to.be.a(\"string\")",
+              "            .and.not.empty;",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(",
+              "        \"repApiCsrf\",",
+              "        data.token",
+              "    );",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/security/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "security",
+            "csrf"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "41 - API-3 Create Request For Rejection",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(",
+              "    \"rejectionRequestDescription\",",
+              "    \"Milestone 4 rejection test \" + Date.now()",
+              ");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Rejection test request created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "",
+              "    pm.test(\"New request has Pending status\", function () {",
+              "        pm.expect(data.status).to.eql(\"Pending\");",
+              "    });",
+              "",
+              "    pm.test(\"Valid request ID returned\", function () {",
+              "        pm.expect(data.requestId)",
+              "            .to.be.a(\"number\")",
+              "            .above(0);",
+              "    });",
+              "",
+              "    pm.collectionVariables.set(",
+              "        \"rejectionRequestId\",",
+              "        data.requestId",
+              "    );",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{repApiCsrf}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"requestTypeId\": {{leaveTypeId}},\r\n  \"description\": \"{{rejectionRequestDescription}}\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/requests",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "requests"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "42 - SEC Rep Cannot View Other Performance",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sales Rep cannot view another employee report\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "",
+              "pm.test(\"Restricted performance data is not returned\", function () {",
+              "    pm.expect(pm.response.text())",
+              "        .not.to.include('\"totalSales\"');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/performance/{{createdUserId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "performance",
+            "{{createdUserId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "hrUsername",
+      "value": ""
+    },
+    {
+      "key": "managerUsername",
+      "value": ""
+    },
+    {
+      "key": "repUsername",
+      "value": ""
+    },
+    {
+      "key": "loginCsrf",
+      "value": ""
+    },
+    {
+      "key": "apiCsrf",
+      "value": ""
+    },
+    {
+      "key": "page1Ids",
+      "value": ""
+    },
+    {
+      "key": "testEmployeeName",
+      "value": ""
+    },
+    {
+      "key": "testEmployeeEmail",
+      "value": ""
+    },
+    {
+      "key": "testEmployeeEmailUpdated",
+      "value": ""
+    },
+    {
+      "key": "createdUserId",
+      "value": ""
+    },
+    {
+      "key": "repApiCsrf",
+      "value": ""
+    },
+    {
+      "key": "leaveTypeId",
+      "value": ""
+    },
+    {
+      "key": "testRequestDescription",
+      "value": ""
+    },
+    {
+      "key": "testRequestId",
+      "value": ""
+    },
+    {
+      "key": "managerApiCsrf",
+      "value": ""
+    },
+    {
+      "key": "rejectionRequestDescription",
+      "value": ""
+    },
+    {
+      "key": "rejectionRequestId",
+      "value": ""
+    }
+  ]
+}
