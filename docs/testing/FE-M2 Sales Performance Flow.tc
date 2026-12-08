@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>FE-M2 Sales Performance Flow</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>f1145ae9-1deb-4509-88b2-1a01c0da5daf</testCaseGuid>
+</TestCaseEntity>

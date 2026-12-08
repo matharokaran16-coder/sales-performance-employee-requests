@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Check if the web app is able to login with right user credentials.</description>
+   <name>FE-1 Valid Login</name>
+   <tag></tag>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>cbe784d9-2801-466d-8d53-1c0ae2e9ffcf</testCaseGuid>
+</TestCaseEntity>
